@@ -1,0 +1,77 @@
+{
+  "institution": "Apex Meridian Payments Bank",
+  "synthetic_data_notice": "100% synthetic account velocity history for SentinelPay Ops.",
+  "accounts": {
+    "ACCT-99044122": {
+      "account_id": "ACCT-99044122",
+      "account_holder": "Meridian Apex Logistics LLC (SYNTH)",
+      "account_age_days": 214,
+      "kyc_tier": "COMMERCIAL_STANDARD",
+      "historical_avg_tx_amount_usd": 2450.0,
+      "historical_daily_tx_count_avg": 0.4,
+      "historical_monthly_volume_usd": 28500.0,
+      "typical_rails": ["ACH_CREDIT", "DOMESTIC_WIRE"],
+      "typical_countries": ["US"],
+      "baseline_cadence_note": "Typically sends 1-2 domestic supplier ACH payments per week averaging $2,450; zero prior offshore KY wires.",
+      "recent_30d_legs_count": 16,
+      "recent_30d_volume_usd": 64200.0,
+      "recent_24h_legs_count": 4,
+      "recent_24h_volume_usd": 39400.0,
+      "anomaly_sigma": 4.8,
+      "prior_alerts_count": 1,
+      "daily_series": [
+        {"date": "2026-12-16", "tx_count": 1, "volume_usd": 2100.0, "countries": ["US"]},
+        {"date": "2026-12-17", "tx_count": 0, "volume_usd": 0.0, "countries": []},
+        {"date": "2026-12-18", "tx_count": 1, "volume_usd": 2650.0, "countries": ["US"]},
+        {"date": "2026-12-19", "tx_count": 4, "volume_usd": 39400.0, "countries": ["US", "KY"]}
+      ]
+    },
+    "ACCT-77412098": {
+      "account_id": "ACCT-77412098",
+      "account_holder": "Northstar Retail Holdings Inc (SYNTH)",
+      "account_age_days": 412,
+      "kyc_tier": "COMMERCIAL_CARD_PROGRAM",
+      "historical_avg_tx_amount_usd": 165.0,
+      "historical_daily_tx_count_avg": 2.1,
+      "historical_monthly_volume_usd": 10400.0,
+      "typical_rails": ["CARD_AUTH"],
+      "typical_countries": ["US"],
+      "baseline_cadence_note": "Normal domestic e-commerce procurement card activity averaging 2 authorizations/day in US only.",
+      "recent_30d_legs_count": 72,
+      "recent_30d_volume_usd": 16980.0,
+      "recent_24h_legs_count": 14,
+      "recent_24h_volume_usd": 6840.0,
+      "anomaly_sigma": 5.3,
+      "prior_alerts_count": 0,
+      "daily_series": [
+        {"date": "2026-12-16", "tx_count": 2, "volume_usd": 310.0, "countries": ["US"]},
+        {"date": "2026-12-17", "tx_count": 1, "volume_usd": 140.0, "countries": ["US"]},
+        {"date": "2026-12-18", "tx_count": 2, "volume_usd": 295.0, "countries": ["US"]},
+        {"date": "2026-12-19", "tx_count": 14, "volume_usd": 6840.0, "countries": ["US", "GB", "SG"]}
+      ]
+    },
+    "ACCT-33100455": {
+      "account_id": "ACCT-33100455",
+      "account_holder": "Apex Cloud Payroll Corp (SYNTH)",
+      "account_age_days": 548,
+      "kyc_tier": "ENTERPRISE_TREASURY_VERIFIED",
+      "historical_avg_tx_amount_usd": 141800.0,
+      "historical_daily_tx_count_avg": 0.07,
+      "historical_monthly_volume_usd": 284000.0,
+      "typical_rails": ["ACH_BATCH"],
+      "typical_countries": ["US"],
+      "baseline_cadence_note": "Matches 18-month biweekly corporate payroll schedule ($138,000-$145,000 every 14 days on Friday/Saturday clearing).",
+      "recent_30d_legs_count": 2,
+      "recent_30d_volume_usd": 284300.0,
+      "recent_24h_legs_count": 1,
+      "recent_24h_volume_usd": 142500.0,
+      "anomaly_sigma": 0.2,
+      "prior_alerts_count": 0,
+      "daily_series": [
+        {"date": "2026-11-21", "tx_count": 1, "volume_usd": 141200.0, "countries": ["US"]},
+        {"date": "2026-12-05", "tx_count": 1, "volume_usd": 141800.0, "countries": ["US"]},
+        {"date": "2026-12-19", "tx_count": 1, "volume_usd": 142500.0, "countries": ["US"]}
+      ]
+    }
+  }
+}

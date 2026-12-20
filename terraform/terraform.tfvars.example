@@ -1,0 +1,13 @@
+# Synthetic placeholder configuration — replace with your target sandbox GCP project ID.
+project_id            = "sentinelpay-ops-sandbox-001"
+region                = "us-central1"
+service_name          = "sentinelpay-ops"
+environment           = "sandbox"
+image_tag             = "v0.1.0"
+db_tier               = "db-custom-1-3840"
+min_instances         = 0
+max_instances         = 5
+enable_cloud_dlp      = false
+enable_model_armor    = false
+enable_cloud_trace    = true
+allow_unauthenticated = false

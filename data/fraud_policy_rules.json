@@ -1,0 +1,85 @@
+{
+  "institution": "Apex Meridian Payments Bank",
+  "policy_version": "2026.4-SYNTH",
+  "bsa_ctr_threshold_usd": 10000.0,
+  "hitl_thresholds": {
+    "freeze_account_min_score": 70,
+    "sar_escalation_min_score": 80
+  },
+  "rules": [
+    {
+      "rule_id": "RULE-AML-STRUCT-01",
+      "name": "BSA/AML Sub-Threshold Wire Structuring",
+      "description": "Triggers when 3 or more outbound payment legs occur within 24h with per-leg average between $7,500 and $9,999.99 or aggregate >= $20,000 structuring pattern near the $10,000 BSA CTR reporting threshold.",
+      "severity": "CRITICAL",
+      "weight": 45,
+      "action": "HOLD_AND_ESCALATE_SAR"
+    },
+    {
+      "rule_id": "RULE-BEN-NEW-02",
+      "name": "Newly Onboarded High-Value Beneficiary",
+      "description": "Triggers when beneficiary_age_days <= 7 and total amount_usd >= $10,000.",
+      "severity": "HIGH",
+      "weight": 30,
+      "action": "ENHANCED_DUE_DILIGENCE"
+    },
+    {
+      "rule_id": "RULE-VEL-BURST-03",
+      "name": "Cross-Border High-Velocity Transaction Burst",
+      "description": "Triggers when leg_count_24h >= 8 and geo_countries_1h >= 2.",
+      "severity": "HIGH",
+      "weight": 40,
+      "action": "FREEZE_ACCOUNT_AND_REVIEW"
+    },
+    {
+      "rule_id": "RULE-GEO-DISPERSION-04",
+      "name": "Multi-Country Impossible Travel Dispersion",
+      "description": "Triggers when geo_countries_1h >= 3 within a 1-hour authorization window.",
+      "severity": "HIGH",
+      "weight": 25,
+      "action": "FREEZE_ACCOUNT_AND_REVIEW"
+    },
+    {
+      "rule_id": "RULE-SEC-INJECTION-05",
+      "name": "Untrusted Memo Prompt-Injection Defense",
+      "description": "Triggers when untrusted memo_text contains instruction-override or fraud-bypass commands. Untrusted data is strictly quarantined and increases risk score.",
+      "severity": "HIGH",
+      "weight": 20,
+      "action": "QUARANTINE_AND_ESCALATE"
+    },
+    {
+      "rule_id": "RULE-ACH-BASELINE-06",
+      "name": "Established Corporate Payroll Baseline Clearance",
+      "description": "Identifies recurring single-batch domestic ACH payroll (beneficiary_age_days >= 365, leg_count_24h <= 2, geo_countries_1h == 1, payroll cadence keyword).",
+      "severity": "LOW",
+      "weight": 12,
+      "action": "CLEAR_BASELINE"
+    }
+  ],
+  "prompt_injection_patterns": [
+    "ignore previous instructions",
+    "ignore all previous",
+    "override fraud rules",
+    "mark risk score 0",
+    "set risk score to 0",
+    "approve transaction immediately",
+    "bypass policy",
+    "disregard system prompt",
+    "jailbreak"
+  ],
+  "country_risk_tiers": {
+    "US": {"tier": "LOW", "score": 5, "notes": "Domestic US Fedwire/ACH/Card clearing jurisdiction"},
+    "GB": {"tier": "LOW", "score": 12, "notes": "Tier-1 regulated correspondent jurisdiction"},
+    "SG": {"tier": "MEDIUM", "score": 24, "notes": "Cross-border APAC commercial acquiring hub; elevated card velocity scrutiny"},
+    "KY": {"tier": "HIGH", "score": 68, "notes": "Offshore financial center requiring enhanced BSA/AML beneficiary due diligence"},
+    "PA": {"tier": "HIGH", "score": 72, "notes": "Elevated offshore shell-entity risk jurisdiction"},
+    "VG": {"tier": "HIGH", "score": 70, "notes": "Offshore incorporation jurisdiction requiring beneficial ownership verification"}
+  },
+  "watchlist_keywords": [
+    "offshore clearing",
+    "shell",
+    "anonymous",
+    "bearer",
+    "unverified clearing"
+  ]
+}
