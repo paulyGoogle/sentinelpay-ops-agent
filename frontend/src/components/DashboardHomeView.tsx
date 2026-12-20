@@ -45,28 +45,28 @@ const WORKSPACE_GUIDE: {
     id: 'triage',
     title: 'Fraud Triage',
     description:
-      'Run the parallel ADK pipeline on an alert, inspect risk scores & policy hits, and approve or reject HITL freeze/SAR gates.',
+      'Check a flagged payment, see why it looks risky, and approve or reject any account freeze.',
     icon: ShieldAlert,
   },
   {
     id: 'observability',
     title: 'Observability & PII',
     description:
-      'Audit parent-child OpenTelemetry spans, Intent-vs-Outcome tool logs, and masked SSN/PAN/account redaction diffs.',
+      'See every step the AI took, how long it took, and proof that private numbers were masked.',
     icon: Activity,
   },
   {
     id: 'memory',
     title: 'Memory & Compaction',
     description:
-      'Search long-term SQLite FTS5 case facts and inspect sliding-window EventsCompactionConfig turn summaries.',
+      'Search past fraud cases and read short summaries of what the AI learned.',
     icon: Database,
   },
   {
     id: 'documentation',
     title: 'Documentation',
     description:
-      'Read the Apex Meridian architecture, 19-criterion 95/95 AgentOps rubric evidence table, and 3-minute walkthrough.',
+      'Read the plain-English overview, architecture guide, and 3-minute demo script.',
     icon: BookOpen,
   },
 ];
@@ -114,9 +114,8 @@ export function DashboardHomeView({
             SentinelPay Ops Command Center
           </h1>
           <p className="text-sm text-zinc-600 leading-relaxed">
-            You are viewing the live operational workspace where synthetic
-            payment alerts are triaged, PII is redacted, and high-risk actions
-            await human sign-off.
+            Pick a flagged payment below to inspect fraud risk, review masked
+            customer data, and approve or reject next steps.
           </p>
         </div>
 

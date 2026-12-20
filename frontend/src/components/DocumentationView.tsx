@@ -50,19 +50,20 @@ const DOC_CHAPTERS: DocChapter[] = [
 Exported via \`build_adk_app()\` in \`src/sentinelpay_ops/agent.py\` and \`src/sentinelpay_ops/agents/orchestrator.py\`:
 
 - **\`fraud_ops_coordinator\` (\`root_agent\`)** — Fast-tier intake coordinator & guardrail gatekeeper.
-- **\`sentinelpay_pipeline\` (\`SequentialAgent\`)** — Chains parallel screening into deep disposition reasoning:
-  1. **\`fraud_risk_fanout\` (\`ParallelAgent\`, Fast Tier)** — Runs \`alert_enrichment_agent\`, \`policy_rules_evaluator\`, and \`sanctions_and_anomaly_checker\` concurrently.
-  2. **\`fraud_disposition_reasoner\` (\`LlmAgent\`, Reasoning Tier)** — Synthesizes \`CLEAR_BASELINE\`, \`FREEZE_ACCOUNT_RECOMMENDED\`, or \`HOLD_AND_ESCALATE_SAR\` and stages HITL actions.
+- **\`sentinelpay_pipeline\` (\`SequentialAgent\`)** — Three-stage sequential workflow:
+  1. **\`alert_enrichment_agent\` (\`LlmAgent\`, Fast Tier)** — Validates schema (\`extra="forbid"\`) and retrieves account velocity baselines.
+  2. **\`fraud_risk_fanout\` (\`ParallelAgent\`, Fast Tier)** — Runs \`policy_rules_evaluator\` and \`sanctions_and_anomaly_checker\` concurrently.
+  3. **\`fraud_disposition_reasoner\` (\`LlmAgent\`, Reasoning Tier)** — Synthesizes \`CLEAR_BASELINE\`, \`FREEZE_ACCOUNT_RECOMMENDED\`, or \`HOLD_AND_ESCALATE_SAR\` and stages HITL actions.
 
 \`\`\`text
 Alert Queue ─▶ fraud_ops_coordinator (root_agent)
                  └─▶ sentinelpay_pipeline (SequentialAgent)
-                       ├─▶ fraud_risk_fanout (ParallelAgent · Fast)
-                       │     ├─ alert_enrichment_agent
-                       │     ├─ policy_rules_evaluator
-                       │     └─ sanctions_and_anomaly_checker
-                       └─▶ fraud_disposition_reasoner (Reasoning)
-                             └─ HIGH / CRITICAL ─▶ HITL Gate
+                       ├─▶ 1. alert_enrichment_agent (Fast)
+                       ├─▶ 2. fraud_risk_fanout (ParallelAgent · Fast)
+                       │        ├─ policy_rules_evaluator
+                       │        └─ sanctions_and_anomaly_checker
+                       └─▶ 3. fraud_disposition_reasoner (Reasoning)
+                                └─ HIGH / CRITICAL ─▶ HITL Gate
 \`\`\`
 
 ---

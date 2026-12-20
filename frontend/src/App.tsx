@@ -296,7 +296,6 @@ export function App() {
       {activeTab === 'onepager' ? (
         <OnePagerView
           mode={runtimeStatus.mode}
-          scenariosCount={scenarios.length}
           onOpenDashboard={() => handleSelectTab('home')}
           onSelectTab={handleSelectTab}
           onOpenModelsModal={() => setModelsModalOpen(true)}
@@ -354,10 +353,8 @@ export function App() {
                       <span className="font-semibold text-zinc-900">
                         Fraud Triage:
                       </span>{' '}
-                      Select or override a synthetic payment alert to run the
-                      parallel ADK specialist fan-out, inspect PII masking and
-                      guardrails, and review any pending HITL freeze or SAR
-                      gate.
+                      Check a flagged payment, see why it looks risky, and
+                      approve or reject any account freeze before it happens.
                     </div>
                     <FraudTriageView
                       scenarios={scenarios}
@@ -384,9 +381,8 @@ export function App() {
                       <span className="font-semibold text-zinc-900">
                         Observability &amp; PII:
                       </span>{' '}
-                      Inspect the OpenTelemetry span waterfall, Intent-vs-Outcome
-                      tool audit log, and pre-model PII redaction diff from the
-                      active trace.
+                      See every step the AI took, how long each step lasted, and
+                      proof that private customer numbers were masked.
                     </div>
                     <ObservabilityView
                       traceId={analysis?.trace_id ?? null}
@@ -403,8 +399,8 @@ export function App() {
                       <span className="font-semibold text-zinc-900">
                         Memory &amp; Compaction:
                       </span>{' '}
-                      Browse sliding-window session compaction summaries and
-                      search long-term fraud case facts stored in SQLite FTS5.
+                      Search past fraud cases and review short summaries of
+                      earlier checks saved for this session.
                     </div>
                     <MemoryView
                       sessionId={sessionId}
