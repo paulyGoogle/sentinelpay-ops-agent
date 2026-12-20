@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   Database,
+  Plus,
   ShieldAlert,
 } from 'lucide-react';
 import type {
@@ -83,7 +84,6 @@ export function DashboardHomeView({
   analysis,
   hitlDecision,
   onTriageScenario,
-  onTriageFirstAlert,
   onSelectTab,
 }: DashboardHomeViewProps) {
   const isLive = mode === 'live';
@@ -126,12 +126,11 @@ export function DashboardHomeView({
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            onClick={onTriageFirstAlert}
-            disabled={scenarios.length === 0}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-zinc-950 text-white text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer"
+            onClick={() => onSelectTab('triage')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-zinc-950 text-white text-sm font-medium hover:bg-zinc-800 transition-colors cursor-pointer"
           >
-            <span>Run a sample case</span>
-            <span className="text-zinc-400 tabular-nums">{scenarios.length}</span>
+            <Plus className="w-4 h-4" />
+            <span>New Payment Check</span>
           </button>
           <button
             type="button"
