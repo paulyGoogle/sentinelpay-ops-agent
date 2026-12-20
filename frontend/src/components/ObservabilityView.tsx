@@ -23,6 +23,102 @@ interface PositionedSpan {
   durationMs: number;
 }
 
+const AGENT_LABELS: Record<string, string> = {
+  fraud_ops_coordinator: '1. Coordinator',
+  alert_enrichment_agent: '2. Account History',
+  policy_rules_evaluator: '3. Fraud Rules',
+  sanctions_and_anomaly_checker: '4. Watchlist Screener',
+  fraud_disposition_reasoner: '5. Fraud Lead',
+};
+
+const TOOL_LABELS: Record<string, string> = {
+  validate_and_enrich_payment_alert: 'Check Payment Details',
+  fetch_synthetic_account_velocity_history: 'Review 30-Day Account History',
+  evaluate_bank_fraud_policy_rules: 'Check Fraud & Structuring Rules',
+  screen_beneficiary_risk_signals: 'Screen Recipient & Country Risk',
+  freeze_synthetic_payment_account: 'Stage Account Freeze (Needs Approval)',
+  escalate_sar_compliance_case: 'Stage Compliance Report (Needs Approval)',
+};
+
+function humanizeTitleCase(raw: string): string {
+  return raw
+    .replace(/^(agent|tool)\./, '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function getPlainAgentName(agentName?: string): string {
+  if (!agentName) {
+    return 'Agent';
+  }
+  return AGENT_LABELS[agentName] ?? humanizeTitleCase(agentName);
+}
+
+function getPlainToolName(toolName?: string): string {
+  if (!toolName) {
+    return 'Step';
+  }
+  return TOOL_LABELS[toolName] ?? humanizeTitleCase(toolName);
+}
+
+function getPlainSpanLabel(span: SpanRecord): string {
+  if (span.name === 'sentinelpay.orchestration') {
+    return 'Full Security Check';
+  }
+  if (span.name.startsWith('agent.')) {
+    const rawAgent = span.name.slice('agent.'.length);
+    return getPlainAgentName(rawAgent);
+  }
+  if (span.name.startsWith('tool.')) {
+    const rawTool = span.name.slice('tool.'.length);
+    const agentFromAttr =
+      typeof span.attributes?.['sentinelpay.agent_name'] === 'string'
+        ? span.attributes['sentinelpay.agent_name']
+        : undefined;
+    const prefix = agentFromAttr ? `${getPlainAgentName(agentFromAttr)} · ` : '';
+    return `${prefix}${getPlainToolName(rawTool)}`;
+  }
+  return humanizeTitleCase(span.name);
+}
+
+function getPlainStatusLabel(status: string): string {
+  const s = status.toUpperCase();
+  if (s === 'OK' || s === 'SUCCESS') {
+    return 'Completed';
+  }
+  if (s === 'PENDING' || s === 'PENDING_CONFIRMATION') {
+    return 'Needs Approval';
+  }
+  if (s === 'ERROR' || s === 'FAILED' || s === 'BLOCKED') {
+    return 'Blocked';
+  }
+  return humanizeTitleCase(status.toLowerCase());
+}
+
+function humanizeOutcomeSummary(summary: string): string {
+  if (!summary) {
+    return 'Completed cleanly.';
+  }
+  if (/PENDING_CONFIRMATION/i.test(summary)) {
+    return 'Paused and staged for human compliance approval before taking action.';
+  }
+  if (/risk_score=(\d+)/i.test(summary)) {
+    const riskMatch = summary.match(/risk_score=(\d+)/i);
+    return `Scored risk at ${riskMatch?.[1] ?? '—'}/100 and checked bank policy rules.`;
+  }
+  if (/jurisdiction_risk_tier=([A-Z]+)/i.test(summary)) {
+    const tierMatch = summary.match(/jurisdiction_risk_tier=([A-Z]+)/i);
+    return `Screened recipient country risk (${tierMatch?.[1] ?? 'checked'}) and watchlist signals.`;
+  }
+  if (/status=validated/i.test(summary)) {
+    return 'Validated payment fields and masked account identifiers.';
+  }
+  if (/status=ok/i.test(summary)) {
+    return 'Checked 30-day account activity baseline on masked account ID.';
+  }
+  return summary;
+}
+
 function layoutWaterfallSpans(spans: SpanRecord[]): {
   rows: PositionedSpan[];
   totalMs: number;
@@ -126,9 +222,9 @@ export function ObservabilityView({
     spans.find((s) => s.span_id === selectedSpanId) ?? spans[0] ?? null;
 
   const svgWidth = 920;
-  const labelColWidth = 280;
-  const chartLeft = 296;
-  const chartWidth = 530;
+  const labelColWidth = 300;
+  const chartLeft = 316;
+  const chartWidth = 510;
   const durationColX = 840;
   const rowHeight = 34;
   const headerHeight = 28;
@@ -138,34 +234,27 @@ export function ObservabilityView({
     <div className="space-y-8">
       {/* Borderless Header */}
       <header className="pb-6 border-b border-zinc-100 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 max-w-2xl">
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
             Agent Activity &amp; Privacy
           </h1>
           <p className="text-sm text-zinc-500">
-            Step-by-step timeline of what each AI agent checked, proof that
-            private numbers were masked, and a log of every tool call.
+            Proof that private card, SSN, and bank numbers were masked before AI
+            calls, plus the exact steps and speed of each agent.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {traceId ? (
-            <span className="px-3 py-1 rounded-full bg-zinc-100/80 text-[11px] font-mono text-zinc-600">
-              {traceId}
-            </span>
-          ) : null}
-          <button
-            type="button"
-            disabled={refreshing}
-            onClick={() => void onRefreshTraces()}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zinc-100 text-xs font-medium text-zinc-800 hover:bg-zinc-200/70 disabled:opacity-50 cursor-pointer transition-colors"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
-            />
-            <span>Refresh</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={refreshing}
+          onClick={() => void onRefreshTraces()}
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zinc-100 text-xs font-medium text-zinc-800 hover:bg-zinc-200/70 disabled:opacity-50 cursor-pointer transition-colors"
+        >
+          <RefreshCw
+            className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
+          />
+          <span>Refresh</span>
+        </button>
       </header>
 
       {/* ONE Stat Strip */}
@@ -182,21 +271,21 @@ export function ObservabilityView({
           <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
             {rows.length}
           </p>
-          <p className="text-[11px] text-zinc-400">Recorded timeline spans</p>
+          <p className="text-[11px] text-zinc-400">Recorded timeline steps</p>
         </div>
         <div className="p-5 space-y-1">
           <p className="text-xs text-zinc-500">Total Time</p>
           <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
             {rows.length > 0 ? `${Math.round(totalMs)}ms` : '—'}
           </p>
-          <p className="text-[11px] text-zinc-400">End-to-end run duration</p>
+          <p className="text-[11px] text-zinc-400">End-to-end check speed</p>
         </div>
         <div className="p-5 space-y-1">
-          <p className="text-xs text-zinc-500">Tool Logs</p>
+          <p className="text-xs text-zinc-500">Action Logs</p>
           <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
             {intentOutcomeLogs.length}
           </p>
-          <p className="text-[11px] text-zinc-400">Planned vs. actual actions</p>
+          <p className="text-[11px] text-zinc-400">Planned vs. actual results</p>
         </div>
       </div>
 
@@ -263,9 +352,9 @@ export function ObservabilityView({
                   <text
                     x={14}
                     y={18}
-                    className="fill-zinc-500 text-[10px] font-mono uppercase"
+                    className="fill-zinc-500 text-[10px] font-medium uppercase"
                   >
-                    Step Name
+                    Agent / Step
                   </text>
                   <text
                     x={chartLeft}
@@ -293,9 +382,9 @@ export function ObservabilityView({
                   <text
                     x={durationColX}
                     y={18}
-                    className="fill-zinc-500 text-[10px] font-mono uppercase"
+                    className="fill-zinc-500 text-[10px] font-medium uppercase"
                   >
-                    Time
+                    Speed
                   </text>
 
                   {[0.25, 0.5, 0.75].map((pct) => (
@@ -313,7 +402,7 @@ export function ObservabilityView({
                   {rows.map((row, idx) => {
                     const y = headerHeight + idx * rowHeight;
                     const isSelected = selectedSpan?.span_id === row.span.span_id;
-                    const indent = Math.min(row.depth * 14, 56);
+                    const indent = Math.min(row.depth * 14, 42);
                     const barX =
                       chartLeft + (row.startMs / totalMs) * chartWidth;
                     const rawBarW = (row.durationMs / totalMs) * chartWidth;
@@ -324,10 +413,11 @@ export function ObservabilityView({
                     const isPending =
                       row.span.status.toUpperCase().includes('PENDING');
 
+                    const plainName = getPlainSpanLabel(row.span);
                     const truncatedName =
-                      row.span.name.length > 30
-                        ? `${row.span.name.slice(0, 29)}…`
-                        : row.span.name;
+                      plainName.length > 36
+                        ? `${plainName.slice(0, 35)}…`
+                        : plainName;
 
                     return (
                       <g
@@ -360,7 +450,7 @@ export function ObservabilityView({
                         <text
                           x={14 + indent}
                           y={y + 21}
-                          className="fill-zinc-900 text-[11px] font-mono"
+                          className="fill-zinc-900 text-[11px] font-medium"
                         >
                           {row.depth > 0 ? '└ ' : ''}
                           {truncatedName}
@@ -399,20 +489,40 @@ export function ObservabilityView({
               {selectedSpan ? (
                 <div className="p-5 bg-zinc-50/50 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-mono font-semibold text-zinc-950">
-                      {selectedSpan.name}
+                    <span className="text-xs font-semibold text-zinc-950">
+                      {getPlainSpanLabel(selectedSpan)}
                     </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getStatusBadgeClass(
-                        selectedSpan.status,
-                      )}`}
-                    >
-                      {selectedSpan.status}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-mono text-zinc-500">
+                        {selectedSpan.duration_ms.toFixed(1)}ms
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getStatusBadgeClass(
+                          selectedSpan.status,
+                        )}`}
+                      >
+                        {getPlainStatusLabel(selectedSpan.status)}
+                      </span>
+                    </div>
                   </div>
-                  <pre className="font-mono text-[11px] text-zinc-700 overflow-x-auto leading-relaxed">
-                    {JSON.stringify(selectedSpan.attributes ?? {}, null, 2)}
-                  </pre>
+                  <details>
+                    <summary className="text-[11px] text-zinc-400 hover:text-zinc-600 cursor-pointer select-none">
+                      Technical trace details
+                    </summary>
+                    <pre className="mt-2 font-mono text-[11px] text-zinc-600 overflow-x-auto leading-relaxed bg-white rounded-xl p-3">
+                      {JSON.stringify(
+                        {
+                          trace_id: traceId,
+                          span_id: selectedSpan.span_id,
+                          parent_span_id: selectedSpan.parent_span_id,
+                          raw_name: selectedSpan.name,
+                          attributes: selectedSpan.attributes ?? {},
+                        },
+                        null,
+                        2,
+                      )}
+                    </pre>
+                  </details>
                 </div>
               ) : null}
             </div>
@@ -427,7 +537,7 @@ export function ObservabilityView({
             Agent Actions &amp; Results
           </h2>
           <span className="text-[11px] text-zinc-400">
-            {intentOutcomeLogs.length} record
+            {intentOutcomeLogs.length} step
             {intentOutcomeLogs.length === 1 ? '' : 's'}
           </span>
         </div>
@@ -441,11 +551,11 @@ export function ObservabilityView({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-zinc-950 font-mono">
-                      {log.tool_name}
+                    <span className="text-xs font-semibold text-zinc-950">
+                      {getPlainAgentName(log.agent_name)}
                     </span>
-                    <span className="text-[11px] text-zinc-400 font-mono">
-                      {log.agent_name}
+                    <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 text-[11px] font-medium text-zinc-700">
+                      {getPlainToolName(log.tool_name)}
                     </span>
                   </div>
                   <div className="flex items-center gap-2.5">
@@ -454,7 +564,7 @@ export function ObservabilityView({
                         log.outcome_status,
                       )}`}
                     >
-                      {log.outcome_status}
+                      {getPlainStatusLabel(log.outcome_status)}
                     </span>
                     <span className="text-[11px] font-mono text-zinc-500">
                       {Math.round(log.latency_ms)}ms
@@ -469,9 +579,28 @@ export function ObservabilityView({
                   </p>
                   <p className="text-zinc-700 leading-relaxed">
                     <span className="text-zinc-400">Result: </span>
-                    {log.outcome_summary}
+                    {humanizeOutcomeSummary(log.outcome_summary)}
                   </p>
                 </div>
+
+                <details className="pt-0.5">
+                  <summary className="text-[11px] text-zinc-400 hover:text-zinc-600 cursor-pointer select-none">
+                    Technical trace details
+                  </summary>
+                  <pre className="mt-2 font-mono text-[11px] text-zinc-500 overflow-x-auto leading-relaxed bg-zinc-50/70 rounded-xl p-3">
+                    {JSON.stringify(
+                      {
+                        agent_name: log.agent_name,
+                        tool_name: log.tool_name,
+                        timestamp: log.timestamp,
+                        intended_args_redacted: log.intended_args_redacted,
+                        raw_outcome: log.outcome_summary,
+                      },
+                      null,
+                      2,
+                    )}
+                  </pre>
+                </details>
               </div>
             ))
           ) : (

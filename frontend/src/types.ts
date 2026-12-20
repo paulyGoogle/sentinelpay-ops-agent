@@ -4,6 +4,7 @@ export type ActiveTab =
   | 'onepager'
   | 'home'
   | 'triage'
+  | 'agent'
   | 'observability'
   | 'memory'
   | 'documentation';

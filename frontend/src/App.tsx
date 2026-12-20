@@ -29,6 +29,15 @@ import { MemoryView } from './components/MemoryView';
 import { DocumentationView } from './components/DocumentationView';
 import { OnePagerView } from './components/OnePagerView';
 import { DashboardHomeView } from './components/DashboardHomeView';
+import { AgentDetailView } from './components/AgentDetailView';
+
+const AGENT_LABELS: Record<string, string> = {
+  coordinator: '1. Coordinator',
+  'account-history': '2. Account History',
+  'fraud-rules': '3. Fraud Rules',
+  'watchlist-screener': '4. Watchlist Screener',
+  'fraud-lead': '5. Fraud Lead',
+};
 
 const DEFAULT_SESSION_ID = 'default-session';
 
@@ -89,6 +98,7 @@ export function App() {
   const [selectedScenarioId, setSelectedScenarioId] = useState<string | null>(
     null,
   );
+  const [selectedAgentId, setSelectedAgentId] = useState<string>('coordinator');
   const [promptOverride, setPromptOverride] = useState('');
 
   const [isRunning, setIsRunning] = useState(false);
@@ -217,6 +227,11 @@ export function App() {
     void handleRunTriage(scenarioId);
   };
 
+  const handleSelectAgent = (agentId: string) => {
+    setSelectedAgentId(agentId);
+    setActiveTab('agent');
+  };
+
   const handleTriageFirstAlert = () => {
     const targetId = scenarios[0]?.id ?? selectedScenarioId;
     if (targetId) {
@@ -309,6 +324,8 @@ export function App() {
             selectedScenarioId={selectedScenarioId}
             onSelectScenario={handleSelectScenario}
             scenariosLoading={scenariosLoading}
+            selectedAgentId={selectedAgentId}
+            onSelectAgent={handleSelectAgent}
             mode={runtimeStatus.mode}
             fastModel={runtimeStatus.fast_model}
             proModel={runtimeStatus.pro_model}
@@ -329,9 +346,10 @@ export function App() {
               }}
               isRunning={isRunning}
               hasAnalysis={analysis !== null}
+              selectedAgentLabel={AGENT_LABELS[selectedAgentId]}
             />
 
-            <main className="flex-1 bg-white overflow-y-auto">
+            <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-white">
               {activeTab === 'documentation' ? (
                 <DocumentationView />
               ) : (
@@ -361,6 +379,12 @@ export function App() {
                       fastModel={runtimeStatus.fast_model}
                       proModel={runtimeStatus.pro_model}
                       error={triageError}
+                    />
+                  ) : activeTab === 'agent' ? (
+                    <AgentDetailView
+                      agentId={selectedAgentId}
+                      onSelectAgent={handleSelectAgent}
+                      onRunSampleCase={handleTriageFirstAlert}
                     />
                   ) : activeTab === 'observability' ? (
                     <ObservabilityView

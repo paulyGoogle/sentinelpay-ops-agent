@@ -16,34 +16,26 @@ import {
 
 export interface AgentFlowDiagramProps {
   variant?: 'architecture' | 'walkthrough';
-}
-
-function FlowConnector() {
-  return (
-    <div className="flex items-center justify-center text-zinc-300 shrink-0 py-0.5 xl:py-0">
-      <ArrowDown className="w-4 h-4 xl:hidden" />
-      <ArrowRight className="w-4 h-4 hidden xl:block" />
-    </div>
-  );
+  activeAgentId?: string;
 }
 
 const SUPPORT_PILLARS = [
   {
     title: 'Typed Tools',
     description:
-      'Strict input checks keep every payment lookup and risk check predictable.',
+      'Strict input checks keep every payment lookup predictable.',
     icon: Wrench,
   },
   {
     title: 'Past Case Memory',
     description:
-      'Rolling session summaries and searchable masked notes recall earlier cases.',
+      'Rolling summaries and masked notes recall earlier cases.',
     icon: Database,
   },
   {
     title: 'Privacy Masking Diff',
     description:
-      'Before-and-after proof confirms card, SSN, and account numbers stayed hidden.',
+      'Before-and-after proof shows private numbers stayed hidden.',
     icon: EyeOff,
   },
 ];
@@ -79,20 +71,48 @@ const WORKED_EXAMPLE_STEPS = [
   },
 ];
 
+function SelectedBadge() {
+  return (
+    <span className="px-2 py-0.5 rounded-full bg-zinc-950 text-white text-[10px] font-medium">
+      Selected
+    </span>
+  );
+}
+
+function HorizontalConnector() {
+  return (
+    <div className="flex items-center justify-center text-zinc-300 shrink-0 py-0.5 sm:py-0">
+      <ArrowDown className="w-4 h-4 sm:hidden" />
+      <ArrowRight className="w-4 h-4 hidden sm:block" />
+    </div>
+  );
+}
+
+function TierConnector({ label }: { label: string }) {
+  return (
+    <div className="flex items-center justify-center gap-2 py-1 text-zinc-400">
+      <ArrowDown className="w-3.5 h-3.5 shrink-0" />
+      <span className="text-[11px] font-medium">{label}</span>
+    </div>
+  );
+}
+
 export function AgentFlowDiagram({
   variant = 'architecture',
+  activeAgentId,
 }: AgentFlowDiagramProps) {
+  const isSelected = (id: string) => activeAgentId === id;
+
   return (
     <div className="rounded-2xl border border-zinc-200/80 bg-white overflow-hidden">
-      {/* Diagram Header */}
+      {/* Header */}
       <div className="px-6 py-4 border-b border-zinc-100 flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
           <p className="text-xs font-semibold text-zinc-950">
-            5-Agent Payment Protection Flow
+            5-Agent Payment Protection Flowchart
           </p>
           <p className="text-xs text-zinc-500">
-            Runs in order with two fast specialists working in parallel before
-            human sign-off
+            Sequential intake, parallel specialist checks, and human sign-off
           </p>
         </div>
         <span className="px-2.5 py-1 rounded-full bg-zinc-100 text-[11px] font-medium text-zinc-700">
@@ -100,146 +120,207 @@ export function AgentFlowDiagram({
         </span>
       </div>
 
-      {/* Visual Left-to-Right Flow Diagram */}
-      <div className="p-5 sm:p-6">
-        <div className="flex flex-col xl:flex-row items-stretch gap-2.5">
-          {/* Input */}
-          <div className="rounded-xl bg-zinc-50 p-3.5 flex flex-col justify-between gap-2 xl:w-36 shrink-0">
-            <div className="flex items-center gap-2">
+      {/* Breathable 3-Tier Flowchart */}
+      <div className="p-6 space-y-4">
+        {/* Tier 1: Input -> 1. Coordinator -> 2. Account History */}
+        <div className="flex flex-col sm:flex-row items-stretch gap-3">
+          <div className="flex-1 min-w-0 rounded-xl bg-zinc-50 p-4 flex flex-col justify-between gap-2.5">
+            <div className="flex items-center justify-between gap-2">
               <FileWarning className="w-4 h-4 text-zinc-600 shrink-0" />
-              <span className="text-[11px] font-medium text-zinc-500">
+              <span className="text-[10px] font-medium text-zinc-500">
                 Input
               </span>
             </div>
-            <p className="text-xs font-semibold text-zinc-950 leading-snug">
-              Flagged Payment
-            </p>
+            <div className="space-y-0.5">
+              <p className="text-xs font-semibold text-zinc-950">
+                Flagged Payment
+              </p>
+              <p className="text-[11px] text-zinc-500 leading-relaxed">
+                Alert &amp; payment note
+              </p>
+            </div>
           </div>
 
-          <FlowConnector />
+          <HorizontalConnector />
 
-          {/* 1. Coordinator */}
-          <div className="rounded-xl bg-sky-50/70 p-3.5 flex flex-col justify-between gap-2 xl:w-44 shrink-0">
+          <div
+            className={
+              isSelected('coordinator')
+                ? 'flex-1 min-w-0 rounded-xl ring-2 ring-zinc-950 bg-white shadow-xs p-4 flex flex-col justify-between gap-2.5'
+                : 'flex-1 min-w-0 rounded-xl bg-sky-50/70 p-4 flex flex-col justify-between gap-2.5'
+            }
+          >
             <div className="flex items-center justify-between gap-2">
               <ShieldCheck className="w-4 h-4 text-sky-700 shrink-0" />
-              <span className="text-[10px] font-medium text-sky-700">
-                Fast AI
-              </span>
+              {isSelected('coordinator') ? (
+                <SelectedBadge />
+              ) : (
+                <span className="text-[10px] font-medium text-sky-700">
+                  Fast AI
+                </span>
+              )}
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <p className="text-xs font-semibold text-zinc-950">
                 1. Coordinator
               </p>
               <p className="text-[11px] text-zinc-600 leading-relaxed">
-                Masks Cards/SSN &amp; Blocks Fake Note Commands
+                Privacy &amp; note safety
               </p>
             </div>
           </div>
 
-          <FlowConnector />
+          <HorizontalConnector />
 
-          {/* 2. Account History */}
-          <div className="rounded-xl bg-sky-50/70 p-3.5 flex flex-col justify-between gap-2 xl:w-40 shrink-0">
+          <div
+            className={
+              isSelected('account-history')
+                ? 'flex-1 min-w-0 rounded-xl ring-2 ring-zinc-950 bg-white shadow-xs p-4 flex flex-col justify-between gap-2.5'
+                : 'flex-1 min-w-0 rounded-xl bg-sky-50/70 p-4 flex flex-col justify-between gap-2.5'
+            }
+          >
             <div className="flex items-center justify-between gap-2">
               <History className="w-4 h-4 text-sky-700 shrink-0" />
-              <span className="text-[10px] font-medium text-sky-700">
-                Fast AI
-              </span>
+              {isSelected('account-history') ? (
+                <SelectedBadge />
+              ) : (
+                <span className="text-[10px] font-medium text-sky-700">
+                  Fast AI
+                </span>
+              )}
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <p className="text-xs font-semibold text-zinc-950">
                 2. Account History
               </p>
               <p className="text-[11px] text-zinc-600 leading-relaxed">
-                Loads Spending Baseline
+                Spending baseline
               </p>
             </div>
           </div>
+        </div>
 
-          <FlowConnector />
+        <TierConnector label="Splits into 2 parallel specialists" />
 
-          {/* Parallel Fork Lane */}
-          <div className="rounded-xl bg-indigo-50/70 p-3 flex-1 flex flex-col justify-between gap-2 min-w-0">
-            <div className="flex items-center justify-between gap-2 px-1">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-900">
-                <Layers className="w-3.5 h-3.5 text-indigo-700" />
-                <span>Running in Parallel</span>
-              </span>
-              <span className="text-[10px] font-medium text-indigo-700">
-                Fast AI
-              </span>
+        {/* Tier 2: Parallel Specialists */}
+        <div className="rounded-xl bg-indigo-50/40 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-950">
+              <Layers className="w-3.5 h-3.5 text-indigo-700" />
+              <span>Running in Parallel · Fast AI</span>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div
+              className={
+                isSelected('fraud-rules')
+                  ? 'rounded-xl ring-2 ring-zinc-950 bg-white shadow-xs p-4 flex flex-col justify-between gap-2'
+                  : 'rounded-xl bg-white/90 p-4 flex flex-col justify-between gap-2'
+              }
+            >
+              <div className="flex items-center justify-between gap-2">
+                <ShieldAlert className="w-4 h-4 text-indigo-700 shrink-0" />
+                {isSelected('fraud-rules') ? (
+                  <SelectedBadge />
+                ) : (
+                  <span className="text-[10px] font-medium text-indigo-700">
+                    Parallel
+                  </span>
+                )}
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-zinc-950">
+                  3. Fraud Rules
+                </p>
+                <p className="text-[11px] text-zinc-600 leading-relaxed">
+                  Split-wire &amp; bank risk checks
+                </p>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
-              <div className="rounded-lg bg-white/85 px-3 py-2 flex items-start gap-2">
-                <ShieldAlert className="w-3.5 h-3.5 text-indigo-700 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-xs font-semibold text-zinc-950">
-                    3. Bank Fraud Rules
-                  </p>
-                  <p className="text-[11px] text-zinc-500">
-                    Checks split wires &amp; limits
-                  </p>
-                </div>
+            <div
+              className={
+                isSelected('watchlist-screener')
+                  ? 'rounded-xl ring-2 ring-zinc-950 bg-white shadow-xs p-4 flex flex-col justify-between gap-2'
+                  : 'rounded-xl bg-white/90 p-4 flex flex-col justify-between gap-2'
+              }
+            >
+              <div className="flex items-center justify-between gap-2">
+                <Radar className="w-4 h-4 text-indigo-700 shrink-0" />
+                {isSelected('watchlist-screener') ? (
+                  <SelectedBadge />
+                ) : (
+                  <span className="text-[10px] font-medium text-indigo-700">
+                    Parallel
+                  </span>
+                )}
               </div>
-
-              <div className="rounded-lg bg-white/85 px-3 py-2 flex items-start gap-2">
-                <Radar className="w-3.5 h-3.5 text-indigo-700 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-xs font-semibold text-zinc-950">
-                    4. Watchlist &amp; Risk Screener
-                  </p>
-                  <p className="text-[11px] text-zinc-500">
-                    Screens corridors &amp; card spikes
-                  </p>
-                </div>
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-zinc-950">
+                  4. Watchlist Screener
+                </p>
+                <p className="text-[11px] text-zinc-600 leading-relaxed">
+                  Restricted lists &amp; overseas spikes
+                </p>
               </div>
             </div>
           </div>
+        </div>
 
-          <FlowConnector />
+        <TierConnector label="Combines findings" />
 
-          {/* 5. Fraud Lead */}
-          <div className="rounded-xl bg-emerald-50/70 p-3.5 flex flex-col justify-between gap-2 xl:w-44 shrink-0">
+        {/* Tier 3: 5. Fraud Lead -> Human Sign-Off */}
+        <div className="flex flex-col sm:flex-row items-stretch gap-3">
+          <div
+            className={
+              isSelected('fraud-lead')
+                ? 'flex-1 min-w-0 rounded-xl ring-2 ring-zinc-950 bg-white shadow-xs p-4 flex flex-col justify-between gap-2.5'
+                : 'flex-1 min-w-0 rounded-xl bg-emerald-50/70 p-4 flex flex-col justify-between gap-2.5'
+            }
+          >
             <div className="flex items-center justify-between gap-2">
               <Brain className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span className="text-[10px] font-medium text-emerald-700">
-                Deep AI
-              </span>
+              {isSelected('fraud-lead') ? (
+                <SelectedBadge />
+              ) : (
+                <span className="text-[10px] font-medium text-emerald-700">
+                  Deep AI
+                </span>
+              )}
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <p className="text-xs font-semibold text-zinc-950">
                 5. Fraud Lead
               </p>
               <p className="text-[11px] text-zinc-600 leading-relaxed">
-                Scores Risk &amp; Explains Why
+                Scores risk &amp; explains why
               </p>
             </div>
           </div>
 
-          <FlowConnector />
+          <HorizontalConnector />
 
-          {/* Human Sign-Off */}
-          <div className="rounded-xl bg-amber-50/70 p-3.5 flex flex-col justify-between gap-2 xl:w-40 shrink-0">
+          <div className="flex-1 min-w-0 rounded-xl bg-amber-50/70 p-4 flex flex-col justify-between gap-2.5">
             <div className="flex items-center justify-between gap-2">
               <UserCheck className="w-4 h-4 text-amber-800 shrink-0" />
               <span className="text-[10px] font-medium text-amber-800">
-                Gate
+                Approval Gate
               </span>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <p className="text-xs font-semibold text-zinc-950">
                 Human Sign-Off
               </p>
               <p className="text-[11px] text-zinc-600 leading-relaxed">
-                Pauses Account Freeze &amp; Report
+                Pauses account freeze &amp; report
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom Strip: Support Pillars (architecture) OR Worked Example (walkthrough) */}
+      {/* Bottom Strip */}
       {variant === 'walkthrough' ? (
         <div className="border-t border-zinc-100">
           <div className="px-6 py-3.5 bg-zinc-50/60 border-b border-zinc-100 flex items-center justify-between gap-2">

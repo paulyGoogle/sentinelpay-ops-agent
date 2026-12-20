@@ -7,6 +7,7 @@ interface TopBarProps {
   onRunTriage: () => void;
   isRunning: boolean;
   hasAnalysis: boolean;
+  selectedAgentLabel?: string;
 }
 
 function getBreadcrumbLabel(activeTab: ActiveTab): string {
@@ -15,6 +16,8 @@ function getBreadcrumbLabel(activeTab: ActiveTab): string {
       return 'Home';
     case 'triage':
       return 'Payment Check';
+    case 'agent':
+      return 'Agents';
     case 'observability':
       return 'Agent Activity & Privacy';
     case 'memory':
@@ -32,6 +35,7 @@ export function TopBar({
   onRunTriage,
   isRunning,
   hasAnalysis,
+  selectedAgentLabel,
 }: TopBarProps) {
   const breadcrumbLabel = getBreadcrumbLabel(activeTab);
   const inDashboard = activeTab !== 'onepager';
@@ -42,9 +46,19 @@ export function TopBar({
         <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
         <span className="text-zinc-400">Workspace</span>
         <span className="text-zinc-300">/</span>
-        <span className="font-semibold text-zinc-950 truncate">
-          {breadcrumbLabel}
-        </span>
+        {activeTab === 'agent' && selectedAgentLabel ? (
+          <>
+            <span className="text-zinc-400">Agents</span>
+            <span className="text-zinc-300">/</span>
+            <span className="font-semibold text-zinc-950 truncate">
+              {selectedAgentLabel}
+            </span>
+          </>
+        ) : (
+          <span className="font-semibold text-zinc-950 truncate">
+            {breadcrumbLabel}
+          </span>
+        )}
       </div>
 
       <div className="flex items-center gap-3 shrink-0">

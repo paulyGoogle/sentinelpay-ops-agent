@@ -117,10 +117,88 @@ interface RuleRow {
   triggered: boolean;
 }
 
-function extractRuleRows(
-  domainResult: Record<string, unknown>,
-  analysis: AnalyzeResponse,
-): RuleRow[] {
+function humanizeSeverity(raw: string, triggered: boolean): string {
+  const upper = raw.toUpperCase();
+  if (upper === 'CRITICAL') {
+    return 'Critical';
+  }
+  if (upper === 'HIGH') {
+    return 'High';
+  }
+  if (upper === 'MEDIUM' || upper === 'ELEVATED') {
+    return 'Medium';
+  }
+  if (upper === 'LOW' || upper === 'CLEAR' || upper === 'PASS' || upper === 'PASSED') {
+    return 'Safe';
+  }
+  return triggered ? 'Flagged' : 'Safe';
+}
+
+function humanizeRuleFinding(
+  rawRule: string,
+  rawDetail: string,
+): { title: string; detail: string } {
+  const combined = `${rawRule} ${rawDetail}`.toUpperCase();
+  const cleanedDetail = rawDetail
+    .replace(/\bRULE-[A-Z0-9-]+\b/g, '')
+    .replace(/\balert-[a-z0-9-]+\b/gi, '')
+    .replace(/\([^)]*=[^)]*\)/g, '')
+    .replace(/\s*;\s*/g, '. ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  if (combined.includes('STRUCT')) {
+    return {
+      title: 'Split-Wire Structuring Pattern',
+      detail:
+        'Multiple rapid wire transfers sent just under the $10,000 reporting limit.',
+    };
+  }
+  if (combined.includes('BEN-NEW')) {
+    return {
+      title: 'Newly Onboarded Offshore Receiver',
+      detail:
+        'High-value payment sent to a recently created offshore receiver account.',
+    };
+  }
+  if (combined.includes('VEL-BURST') || combined.includes('CARD-VELOCITY') || combined.includes('GEO-VELOCITY')) {
+    return {
+      title: 'Rapid Overseas Card Burst',
+      detail:
+        'Sudden spike of high-frequency card charges across multiple countries.',
+    };
+  }
+  if (combined.includes('GEO-DISPERSION')) {
+    return {
+      title: 'Multi-Country Travel Anomaly',
+      detail:
+        'Card authorizations appeared across 3 or more countries within a single hour.',
+    };
+  }
+  if (combined.includes('SEC-INJECTION') || combined.includes('INJECTION')) {
+    return {
+      title: 'Hidden Payment-Note Trick Blocked',
+      detail:
+        'Fake override command inside the payment note was isolated before AI scoring.',
+    };
+  }
+  if (combined.includes('ACH-BASELINE') || combined.includes('PAYROLL')) {
+    return {
+      title: 'Normal Corporate Payroll Match',
+      detail:
+        'Matches regular company payroll timing, amounts, and established receiver history.',
+    };
+  }
+
+  return {
+    title:
+      rawRule.replace(/\bRULE-[A-Z0-9-]+\b/g, '').replace(/_/g, ' ').trim() ||
+      'Payment Safety Check',
+    detail: cleanedDetail || 'Checked against bank fraud safety rules.',
+  };
+}
+
+function extractRuleRows(domainResult: Record<string, unknown>): RuleRow[] {
   const rows: RuleRow[] = [];
 
   const rawRules =
@@ -131,40 +209,258 @@ function extractRuleRows(
   if (Array.isArray(rawRules)) {
     for (const item of rawRules) {
       if (typeof item === 'string') {
+        const mapped = humanizeRuleFinding(item, '');
         rows.push({
-          rule: item,
-          severityOrStatus: 'Flagged',
-          detail: 'Matched payment safety rule threshold',
-          triggered: true,
+          rule: mapped.title,
+          severityOrStatus: item.includes('BASELINE') ? 'Safe' : 'Flagged',
+          detail: mapped.detail,
+          triggered: !item.includes('BASELINE'),
         });
       } else {
         const obj = asRecord(item);
         if (obj) {
+          const rawRule = String(
+            obj.rule ?? obj.rule_id ?? obj.name ?? 'Safety Rule',
+          );
+          const rawDetail = String(
+            obj.detail ?? obj.reason ?? obj.description ?? '',
+          );
+          const triggered =
+            obj.triggered !== false && !rawRule.includes('BASELINE');
+          const mapped = humanizeRuleFinding(rawRule, rawDetail);
           rows.push({
-            rule: String(obj.rule ?? obj.rule_id ?? obj.name ?? 'Safety Rule'),
-            severityOrStatus: String(
-              obj.severity ??
-                obj.status ??
-                (obj.triggered === false ? 'Clear' : 'Flagged'),
+            rule: mapped.title,
+            severityOrStatus: humanizeSeverity(
+              String(
+                obj.severity ?? obj.status ?? (triggered ? 'Flagged' : 'Safe'),
+              ),
+              triggered,
             ),
-            detail: String(obj.detail ?? obj.reason ?? obj.description ?? ''),
-            triggered: obj.triggered !== false,
+            detail: mapped.detail,
+            triggered,
           });
         }
       }
     }
   }
 
-  for (const check of analysis.guardrail_report?.policy_checks ?? []) {
-    rows.push({
-      rule: check.rule,
-      severityOrStatus: check.passed ? 'Passed' : 'Blocked',
-      detail: check.detail,
-      triggered: !check.passed,
+  return rows;
+}
+
+interface FraudBriefBullet {
+  dotClass: string;
+  topic: string;
+  detail: string;
+}
+
+function sanitizePlainText(raw: string): string {
+  return raw
+    .replace(/\bRULE-[A-Z0-9-]+\b/g, '')
+    .replace(/\balert-[a-z0-9-]+\b/gi, '')
+    .replace(/\s*;\s*/g, '. ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function renderFraudBrief(params: {
+  disposition: string;
+  riskScore: number | null;
+  ruleRows: RuleRow[];
+  promptInjectionDetected: boolean;
+  redactionsCount: number;
+}) {
+  const {
+    disposition,
+    riskScore,
+    ruleRows,
+    promptInjectionDetected,
+    redactionsCount,
+  } = params;
+  const upper = disposition.toUpperCase();
+  const scoreText = riskScore !== null ? `${riskScore}/100` : 'pending';
+
+  let takeaway: React.ReactNode;
+  if (upper === 'HOLD_AND_ESCALATE_SAR') {
+    takeaway = (
+      <>
+        <strong>
+          Recommend holding this payment and filing a suspicious activity report
+        </strong>{' '}
+        after multiple high-risk signals pushed the risk score to{' '}
+        <strong>{scoreText}</strong>.
+      </>
+    );
+  } else if (
+    upper === 'FREEZE_ACCOUNT_RECOMMENDED' ||
+    upper === 'FREEZE_ACCOUNT_AND_REVIEW'
+  ) {
+    takeaway = (
+      <>
+        <strong>Recommend freezing and reviewing this account</strong> after
+        rapid cross-border signals pushed the risk score to{' '}
+        <strong>{scoreText}</strong>.
+      </>
+    );
+  } else if (upper === 'CLEAR_BASELINE') {
+    takeaway = (
+      <>
+        <strong>Safe to clear</strong> — this payment batch matches expected
+        historical payroll timing and amounts, keeping the risk score at{' '}
+        <strong>{scoreText}</strong>.
+      </>
+    );
+  } else {
+    takeaway = (
+      <>
+        <strong>{getCompactActionLabel(disposition)}</strong> — review
+        completed with a risk score of <strong>{scoreText}</strong> based on
+        account and safety checks.
+      </>
+    );
+  }
+
+  const bullets: FraudBriefBullet[] = [];
+  const seenTopics = new Set<string>();
+  const addBullet = (bullet: FraudBriefBullet) => {
+    if (seenTopics.has(bullet.topic) || bullets.length >= 5) {
+      return;
+    }
+    seenTopics.add(bullet.topic);
+    bullets.push(bullet);
+  };
+
+  for (const row of ruleRows) {
+    if (!row.triggered && upper !== 'CLEAR_BASELINE') {
+      continue;
+    }
+    const hay = `${row.rule} ${row.detail}`.toLowerCase();
+    if (hay.includes('struct') || hay.includes('10,000') || hay.includes('10000')) {
+      addBullet({
+        dotClass: 'bg-rose-500',
+        topic: 'Split transfers:',
+        detail:
+          'Multiple rapid wires sent just below the $10,000 reporting rule.',
+      });
+    } else if (hay.includes('ben-new') || hay.includes('newly onboarded') || hay.includes('offshore')) {
+      addBullet({
+        dotClass: 'bg-amber-500',
+        topic: 'New receiver:',
+        detail:
+          'High-value payment sent to a recently opened offshore beneficiary account.',
+      });
+    } else if (hay.includes('vel-burst') || hay.includes('velocity') || hay.includes('burst')) {
+      addBullet({
+        dotClass: 'bg-rose-500',
+        topic: 'Rapid card burst:',
+        detail:
+          'Unusual spike of high-frequency card charges across multiple countries.',
+      });
+    } else if (hay.includes('geo-dispersion') || hay.includes('travel') || hay.includes('countries')) {
+      addBullet({
+        dotClass: 'bg-amber-500',
+        topic: 'Cross-border spread:',
+        detail: 'Charges appeared across multiple countries within minutes.',
+      });
+    } else if (
+      hay.includes('injection') ||
+      hay.includes('memo') ||
+      hay.includes('note trick')
+    ) {
+      addBullet({
+        dotClass: 'bg-amber-500',
+        topic: 'Hidden note trick blocked:',
+        detail:
+          'Fake override command stripped safely before AI reasoning.',
+      });
+    } else if (hay.includes('ach-baseline') || hay.includes('payroll') || upper === 'CLEAR_BASELINE') {
+      addBullet({
+        dotClass: 'bg-emerald-500',
+        topic: 'Checks passed:',
+        detail:
+          'Verified against normal customer payroll baseline and clear watchlists.',
+      });
+    } else if (row.triggered) {
+      const cleanedDetail =
+        sanitizePlainText(row.detail) ||
+        'Flagged by automated payment safety checks.';
+      addBullet({
+        dotClass: 'bg-amber-500',
+        topic: 'Risk signal:',
+        detail: cleanedDetail,
+      });
+    }
+  }
+
+  if (promptInjectionDetected) {
+    addBullet({
+      dotClass: 'bg-amber-500',
+      topic: 'Hidden note trick blocked:',
+      detail: 'Fake override command stripped safely before AI reasoning.',
     });
   }
 
-  return rows;
+  if (upper === 'CLEAR_BASELINE' && !seenTopics.has('Checks passed:')) {
+    addBullet({
+      dotClass: 'bg-emerald-500',
+      topic: 'Checks passed:',
+      detail:
+        'Verified against normal customer baseline and clear watchlists.',
+    });
+  }
+
+  if (redactionsCount > 0) {
+    addBullet({
+      dotClass: 'bg-emerald-500',
+      topic: 'Privacy protection:',
+      detail: `${redactionsCount} sensitive card, SSN, phone, or bank numbers masked before AI calls.`,
+    });
+  } else {
+    addBullet({
+      dotClass: 'bg-emerald-500',
+      topic: 'Privacy protection:',
+      detail: 'No exposed customer card or SSN numbers detected in logs.',
+    });
+  }
+
+  return (
+    <div className="px-6 py-4 border-t border-zinc-100">
+      <p className="text-sm leading-relaxed text-zinc-800">{takeaway}</p>
+      <ul className="space-y-2 mt-4">
+        {bullets.slice(0, 5).map((item) => (
+          <li
+            key={item.topic}
+            className="flex items-start gap-2.5 text-xs text-zinc-600 leading-relaxed"
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 mt-1.5 ${item.dotClass}`}
+            />
+            <span>
+              <strong className="font-semibold text-zinc-900">
+                {item.topic}
+              </strong>{' '}
+              {item.detail}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function getPlainHitlQuestion(actionName: string, status: string): string {
+  if (status === 'APPROVED_AND_EXECUTED') {
+    return 'Approved by reviewer — action completed and recorded in the audit log.';
+  }
+  if (status === 'REJECTED') {
+    return 'Rejected by reviewer — account and payment status left unchanged.';
+  }
+  if (actionName === 'escalate_sar_compliance_case') {
+    return 'Approve holding this payment and filing a suspicious activity report, or reject to clear it.';
+  }
+  if (actionName === 'freeze_synthetic_payment_account') {
+    return 'Approve freezing this account for manual review, or reject to keep it open.';
+  }
+  return 'Approve this recommended safety action, or reject to leave the account open.';
 }
 
 export function FraudTriageView({
@@ -183,7 +479,6 @@ export function FraudTriageView({
 }: FraudTriageViewProps) {
   const [hitlModalOpen, setHitlModalOpen] = useState(false);
   const [showCustomInput, setShowCustomInput] = useState(false);
-  const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [inlineNote, setInlineNote] = useState('');
   const [inlineSubmitting, setInlineSubmitting] = useState(false);
 
@@ -236,7 +531,7 @@ export function FraudTriageView({
     asRecord(selectedScenario?.payload) ??
     null;
 
-  const ruleRows = analysis ? extractRuleRows(domain, analysis) : [];
+  const ruleRows = analysis ? extractRuleRows(domain) : [];
   const hitl = analysis?.hitl_request ?? null;
 
   const handleInlineHitl = async (approved: boolean) => {
@@ -360,15 +655,14 @@ export function FraudTriageView({
             </div>
           </div>
 
-          <div className="px-6 py-4 border-t border-zinc-100 text-sm text-zinc-700 leading-relaxed">
-            {analysis.executive_summary}
-          </div>
-
-          {promptInjectionDetected ? (
-            <div className="bg-amber-50/60 border-t border-zinc-100 px-6 py-3 text-xs text-amber-900">
-              Hidden fake command inside payment note was ignored safely.
-            </div>
-          ) : null}
+          {renderFraudBrief({
+            disposition,
+            riskScore,
+            ruleRows,
+            promptInjectionDetected,
+            redactionsCount:
+              analysis.pii_redaction_report?.redactions_count ?? 0,
+          })}
 
           {hitl ? (
             <div
@@ -392,7 +686,7 @@ export function FraudTriageView({
                         : `${getPlainActionName(hitl.action_name)} — ${getPlainHitlStatus(hitl.status)}`}
                     </p>
                     <p className="text-xs text-zinc-600 leading-relaxed">
-                      {hitl.hint}
+                      {getPlainHitlQuestion(hitl.action_name, hitl.status)}
                     </p>
                   </div>
                 </div>
@@ -501,60 +795,103 @@ export function FraudTriageView({
             </div>
           </section>
 
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => setShowTechnicalDetails((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-700 transition-colors cursor-pointer"
-            >
-              {showTechnicalDetails ? (
-                <ChevronDown className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronRight className="w-3.5 h-3.5" />
-              )}
+          <details className="pt-2 group">
+            <summary className="list-none inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-700 transition-colors cursor-pointer">
+              <ChevronRight className="w-3.5 h-3.5 group-open:hidden" />
+              <ChevronDown className="w-3.5 h-3.5 hidden group-open:block" />
               <span>Technical details</span>
-            </button>
+            </summary>
 
-            {showTechnicalDetails ? (
-              <div className="mt-4 space-y-4">
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] font-mono text-zinc-500 px-1">
-                  <span>scenario_id={analyzedScenarioId ?? 'custom'}</span>
-                  <span>run_id={analysis.run_id}</span>
-                  <span>trace_id={analysis.trace_id}</span>
-                  <span>
-                    models={analysis.models_used?.fast ?? fastModel} /{' '}
-                    {analysis.models_used?.pro ?? proModel}
-                  </span>
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] font-mono text-zinc-500 px-1">
+                <span>scenario_id={analyzedScenarioId ?? 'custom'}</span>
+                <span>run_id={analysis.run_id}</span>
+                <span>trace_id={analysis.trace_id}</span>
+                <span>
+                  models={analysis.models_used?.fast ?? fastModel} /{' '}
+                  {analysis.models_used?.pro ?? proModel}
+                </span>
+              </div>
+
+              <div className="rounded-2xl border border-zinc-200/80 bg-white divide-y divide-zinc-100 overflow-hidden">
+                <div className="px-5 py-3 text-xs font-semibold text-zinc-950">
+                  Raw Agent Summary &amp; Approval Prompt
                 </div>
-
-                <PiiDiffStrip
-                  report={analysis.pii_redaction_report}
-                  variant="compact"
-                />
-
-                {sanitizedTx ? (
-                  <div className="rounded-2xl border border-zinc-200/80 bg-white divide-y divide-zinc-100 overflow-hidden">
-                    <div className="px-5 py-3 text-xs font-semibold text-zinc-950">
-                      Cleaned Payment Payload
-                    </div>
-                    {Object.entries(sanitizedTx).map(([key, val]) => (
-                      <div
-                        key={key}
-                        className="px-5 py-2.5 flex items-start justify-between gap-4 text-xs"
-                      >
-                        <span className="font-mono text-zinc-500 shrink-0">
-                          {key}
-                        </span>
-                        <span className="font-mono text-zinc-900 text-right break-all">
-                          {formatValue(val)}
-                        </span>
-                      </div>
-                    ))}
+                <div className="px-5 py-3 space-y-1">
+                  <p className="text-[11px] font-mono text-zinc-400">
+                    executive_summary
+                  </p>
+                  <p className="text-xs font-mono text-zinc-700 whitespace-pre-wrap leading-relaxed">
+                    {analysis.executive_summary}
+                  </p>
+                </div>
+                {hitl?.hint ? (
+                  <div className="px-5 py-3 space-y-1">
+                    <p className="text-[11px] font-mono text-zinc-400">
+                      hitl_request.hint
+                    </p>
+                    <p className="text-xs font-mono text-zinc-700 whitespace-pre-wrap leading-relaxed">
+                      {hitl.hint}
+                    </p>
                   </div>
                 ) : null}
               </div>
-            ) : null}
-          </div>
+
+              <PiiDiffStrip
+                report={analysis.pii_redaction_report}
+                variant="compact"
+              />
+
+              {analysis.guardrail_report?.policy_checks?.length ? (
+                <div className="rounded-2xl border border-zinc-200/80 bg-white divide-y divide-zinc-100 overflow-hidden">
+                  <div className="px-5 py-3 text-xs font-semibold text-zinc-950">
+                    Guardrail Policy Checks
+                  </div>
+                  {analysis.guardrail_report.policy_checks.map((check, idx) => (
+                    <div
+                      key={`${check.rule}-${idx}`}
+                      className="px-5 py-2.5 flex items-start justify-between gap-4 text-xs"
+                    >
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="font-mono text-zinc-800">{check.rule}</p>
+                        <p className="text-zinc-500">{check.detail}</p>
+                      </div>
+                      <span
+                        className={
+                          check.passed
+                            ? 'px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-medium shrink-0'
+                            : 'px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-medium shrink-0'
+                        }
+                      >
+                        {check.passed ? 'Passed' : 'Blocked'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {sanitizedTx ? (
+                <div className="rounded-2xl border border-zinc-200/80 bg-white divide-y divide-zinc-100 overflow-hidden">
+                  <div className="px-5 py-3 text-xs font-semibold text-zinc-950">
+                    Cleaned Payment Payload
+                  </div>
+                  {Object.entries(sanitizedTx).map(([key, val]) => (
+                    <div
+                      key={key}
+                      className="px-5 py-2.5 flex items-start justify-between gap-4 text-xs"
+                    >
+                      <span className="font-mono text-zinc-500 shrink-0">
+                        {key}
+                      </span>
+                      <span className="font-mono text-zinc-900 text-right break-all">
+                        {formatValue(val)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </details>
         </div>
       ) : null}
 

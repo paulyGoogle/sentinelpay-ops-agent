@@ -1,3 +1,4 @@
+import { ArrowDown } from 'lucide-react';
 import type { AgentStepTrace } from '../types';
 
 interface PipelineStripProps {
@@ -23,37 +24,41 @@ function findStep(
   });
 }
 
-function StatusMeta({
+function StatusLabel({
   matched,
   isRunning,
-  prefix,
+  prefix = 'Done',
 }: {
   matched: AgentStepTrace | undefined;
   isRunning: boolean;
   prefix?: string;
 }) {
   if (isRunning) {
-    return <span className="text-[11px] font-mono text-zinc-500">Working...</span>;
+    return (
+      <span className="text-[11px] font-mono text-zinc-500">Working...</span>
+    );
   }
   if (!matched) {
-    return <span className="text-[11px] font-mono text-zinc-400">Waiting</span>;
+    return (
+      <span className="text-[11px] font-mono text-zinc-400">Waiting</span>
+    );
   }
   const ms = `${Math.round(matched.latency_ms)}ms`;
   const raw = matched.status.toLowerCase();
-  const stateLabel =
-    raw === 'blocked' || raw === 'pending_confirmation' || raw === 'hitl_pending'
-      ? 'Flagged'
-      : prefix ?? 'Done';
+  const isFlagged =
+    raw === 'blocked' ||
+    raw === 'pending_confirmation' ||
+    raw === 'hitl_pending';
 
   return (
     <span
       className={
-        stateLabel === 'Flagged'
+        isFlagged
           ? 'text-[11px] font-mono text-amber-700'
           : 'text-[11px] font-mono text-emerald-700'
       }
     >
-      {stateLabel} · {ms}
+      {isFlagged ? 'Flagged' : prefix} · {ms}
     </span>
   );
 }
@@ -63,11 +68,29 @@ export function PipelineStrip({
   isRunning,
   hitlPending = false,
 }: PipelineStripProps) {
-  const coord = findStep(steps, 'fraud_ops_coordinator', ['coordinator', 'intake', 'guardrail']);
-  const history = findStep(steps, 'alert_enrichment_agent', ['enrichment', 'enrich', 'history']);
+  const coord = findStep(steps, 'fraud_ops_coordinator', [
+    'coordinator',
+    'intake',
+    'guardrail',
+  ]);
+  const history = findStep(steps, 'alert_enrichment_agent', [
+    'enrichment',
+    'enrich',
+    'history',
+  ]);
   const rules = findStep(steps, 'policy_rules_evaluator', ['policy', 'rules']);
-  const watchlist = findStep(steps, 'sanctions_and_anomaly_checker', ['sanction', 'watchlist', 'anomaly']);
-  const lead = findStep(steps, 'fraud_disposition_reasoner', ['disposition', 'reasoner', 'synthesis']);
+  const watchlist = findStep(steps, 'sanctions_and_anomaly_checker', [
+    'sanction',
+    'watchlist',
+    'anomaly',
+  ]);
+  const lead = findStep(steps, 'fraud_disposition_reasoner', [
+    'disposition',
+    'reasoner',
+    'synthesis',
+  ]);
+
+  const hasRun = steps.length > 0;
 
   return (
     <section className="space-y-2.5">
@@ -80,88 +103,129 @@ export function PipelineStrip({
         </span>
       </div>
 
-      <div className="rounded-2xl border border-zinc-200/80 bg-white grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-100 overflow-hidden">
-        {/* Col 1: Coordinator */}
-        <div className="p-4 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-zinc-950">
-              1. Coordinator
-            </span>
-            <StatusMeta matched={coord} isRunning={isRunning} />
-          </div>
-          <p className="text-xs text-zinc-500 leading-relaxed">
-            Masked card/SSN &amp; blocked note tricks.
-          </p>
-        </div>
-
-        {/* Col 2: Account History */}
-        <div className="p-4 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-zinc-950">
-              2. Account History
-            </span>
-            <StatusMeta matched={history} isRunning={isRunning} />
-          </div>
-          <p className="text-xs text-zinc-500 leading-relaxed">
-            Checked past customer spending baseline.
-          </p>
-        </div>
-
-        {/* Col 3: 3 & 4 Parallel Checkers */}
-        <div className="p-4 bg-zinc-50/60 flex flex-col justify-between">
-          <div className="space-y-1">
+      <div className="rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6 space-y-3">
+        {/* Tier 1: 1. Coordinator + 2. Account History */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="rounded-xl bg-sky-50/60 p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-zinc-950">
-                3. Bank Fraud Rules
+                1. Coordinator
               </span>
-              <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-400">
-                Parallel
-              </span>
+              <StatusLabel matched={coord} isRunning={isRunning} />
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-zinc-500 leading-relaxed">
-                Checked split-wire limits &amp; rules.
-              </p>
-              <span className="text-[11px] font-mono text-zinc-500 shrink-0">
-                {isRunning ? '...' : rules ? `${Math.round(rules.latency_ms)}ms` : '—'}
-              </span>
-            </div>
+            <p className="text-xs text-zinc-600">
+              Masked private numbers and checked note safety.
+            </p>
           </div>
 
-          <div className="border-t border-zinc-200/60 pt-2.5 mt-2.5 space-y-1">
+          <div className="rounded-xl bg-sky-50/60 p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-zinc-950">
-                4. Watchlist &amp; Risk Screener
+                2. Account History
               </span>
+              <StatusLabel matched={history} isRunning={isRunning} />
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-zinc-500 leading-relaxed">
-                Screened watchlists &amp; overseas activity.
+            <p className="text-xs text-zinc-600">
+              Loaded past customer spending baseline.
+            </p>
+          </div>
+        </div>
+
+        {/* Branching connector */}
+        <div className="flex items-center justify-center gap-2 py-0.5 text-zinc-400">
+          <ArrowDown className="w-3.5 h-3.5 shrink-0" />
+          <span className="text-[11px] font-medium">
+            Splits into 2 parallel specialists
+          </span>
+        </div>
+
+        {/* Tier 2: 3. Fraud Rules + 4. Watchlist Screener */}
+        <div className="rounded-xl bg-indigo-50/40 p-4 space-y-2.5">
+          <p className="text-[11px] font-semibold text-indigo-950">
+            Running in Parallel
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl bg-white/90 p-3.5 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-zinc-950">
+                  3. Fraud Rules
+                </span>
+                <StatusLabel matched={rules} isRunning={isRunning} />
+              </div>
+              <p className="text-xs text-zinc-600">
+                Checked split-wire limits and bank rules.
               </p>
-              <span className="text-[11px] font-mono text-zinc-500 shrink-0">
-                {isRunning ? '...' : watchlist ? `${Math.round(watchlist.latency_ms)}ms` : '—'}
-              </span>
+            </div>
+
+            <div className="rounded-xl bg-white/90 p-3.5 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-zinc-950">
+                  4. Watchlist Screener
+                </span>
+                <StatusLabel matched={watchlist} isRunning={isRunning} />
+              </div>
+              <p className="text-xs text-zinc-600">
+                Screened restricted lists and card spikes.
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Col 4: Fraud Lead */}
-        <div className="p-4 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-zinc-950">
-              5. Fraud Lead
-            </span>
-            <StatusMeta
-              matched={lead}
-              isRunning={isRunning}
-              prefix="Deep AI"
-            />
+        {/* Converging connector */}
+        <div className="flex items-center justify-center gap-2 py-0.5 text-zinc-400">
+          <ArrowDown className="w-3.5 h-3.5 shrink-0" />
+          <span className="text-[11px] font-medium">Combines findings</span>
+        </div>
+
+        {/* Tier 3: 5. Fraud Lead + Human Sign-Off */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="rounded-xl bg-emerald-50/60 p-4 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-zinc-950">
+                5. Fraud Lead
+              </span>
+              <StatusLabel
+                matched={lead}
+                isRunning={isRunning}
+                prefix="Deep AI"
+              />
+            </div>
+            <p className="text-xs text-zinc-600">
+              Scored overall risk and explained why.
+            </p>
           </div>
-          <p className="text-xs text-zinc-500 leading-relaxed">
-            {hitlPending
-              ? 'Scored risk & paused for human sign-off.'
-              : 'Scored risk & recommended next step.'}
-          </p>
+
+          <div className="rounded-xl bg-amber-50/60 p-4 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-zinc-950">
+                Human Sign-Off
+              </span>
+              <span
+                className={
+                  hitlPending
+                    ? 'text-[11px] font-mono text-amber-800'
+                    : hasRun
+                      ? 'text-[11px] font-mono text-emerald-700'
+                      : 'text-[11px] font-mono text-zinc-400'
+                }
+              >
+                {isRunning
+                  ? 'Waiting...'
+                  : hitlPending
+                    ? 'Paused'
+                    : hasRun
+                      ? 'Clear'
+                      : 'Waiting'}
+              </span>
+            </div>
+            <p className="text-xs text-zinc-600">
+              {hitlPending
+                ? 'Waiting for human approval above.'
+                : hasRun
+                  ? 'No freeze or report waiting.'
+                  : 'Pauses account freeze and report.'}
+            </p>
+          </div>
         </div>
       </div>
     </section>

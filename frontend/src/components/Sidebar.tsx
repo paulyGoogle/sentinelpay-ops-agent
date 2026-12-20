@@ -16,6 +16,8 @@ interface SidebarProps {
   selectedScenarioId: string | null;
   onSelectScenario: (scenarioId: string) => void;
   scenariosLoading: boolean;
+  selectedAgentId: string;
+  onSelectAgent: (agentId: string) => void;
   mode: RuntimeMode;
   fastModel: string;
   proModel: string;
@@ -23,6 +25,14 @@ interface SidebarProps {
   maskedKey: string | null;
   onOpenModelsModal: () => void;
 }
+
+const SIDEBAR_AGENTS = [
+  { id: 'coordinator', label: '1. Coordinator', parallel: false },
+  { id: 'account-history', label: '2. Account History', parallel: false },
+  { id: 'fraud-rules', label: '3. Fraud Rules', parallel: true },
+  { id: 'watchlist-screener', label: '4. Watchlist Screener', parallel: true },
+  { id: 'fraud-lead', label: '5. Fraud Lead', parallel: false },
+] as const;
 
 function severityDotClass(severity: string): string {
   const normalized = severity.toUpperCase();
@@ -45,6 +55,8 @@ export function Sidebar({
   selectedScenarioId,
   onSelectScenario,
   scenariosLoading,
+  selectedAgentId,
+  onSelectAgent,
   mode,
   fastModel,
   proModel,
@@ -60,8 +72,8 @@ export function Sidebar({
       : 'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100/80 hover:text-zinc-950';
 
   return (
-    <aside className="flex w-full shrink-0 flex-col justify-between border-b border-zinc-200 bg-zinc-50/80 lg:w-64 lg:border-r lg:border-b-0">
-      <div className="space-y-5 p-3.5">
+    <aside className="flex w-full shrink-0 flex-col justify-between border-b border-zinc-200 bg-zinc-50/80 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-r lg:border-b-0">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3.5">
         {/* Top App Mark + Home */}
         <div className="space-y-3">
           <div className="flex items-center gap-2.5 px-1">
@@ -177,6 +189,41 @@ export function Sidebar({
           </div>
         </div>
 
+        {/* AGENTS */}
+        <div>
+          <div className="px-2.5 pt-3 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+            AGENTS
+          </div>
+          <div className="space-y-0.5 pl-1.5">
+            {SIDEBAR_AGENTS.map((ag) => {
+              const isSelected =
+                activeTab === 'agent' && selectedAgentId === ag.id;
+              return (
+                <button
+                  key={ag.id}
+                  type="button"
+                  onClick={() => onSelectAgent(ag.id)}
+                  className={
+                    isSelected
+                      ? 'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-zinc-200/60 px-2.5 py-1.5 text-left text-[11px] font-medium text-zinc-950 whitespace-nowrap'
+                      : 'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-100/80 hover:text-zinc-950 whitespace-nowrap'
+                  }
+                >
+                  <span>{ag.label}</span>
+                  {ag.parallel ? (
+                    <span
+                      className="text-[10px] font-mono text-zinc-400"
+                      title="Runs in parallel"
+                    >
+                      ∥
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* INSIGHTS */}
         <div className="space-y-1">
           <p className="px-2 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
@@ -235,7 +282,7 @@ export function Sidebar({
       </div>
 
       {/* Pinned Bottom Runtime & Model Footer Panel */}
-      <div className="border-t border-zinc-200/80 p-3">
+      <div className="shrink-0 border-t border-zinc-200/80 p-3">
         <div className="space-y-2.5 rounded-xl bg-zinc-100/70 p-3">
           <div className="flex items-center justify-between gap-2">
             <span
