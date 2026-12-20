@@ -193,10 +193,10 @@ export function Sidebar({
           </div>
         </div>
 
-        {/* AGENTS */}
+        {/* AGENTS: How it works */}
         <div>
-          <div className="px-2.5 pt-3 pb-1 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
-            AGENTS
+          <div className="px-2.5 pt-3 pb-1 text-[10px] font-medium tracking-wider text-zinc-400">
+            <span className="uppercase">AGENTS:</span> How it works
           </div>
           <div className="space-y-0.5 pl-1.5">
             {SIDEBAR_AGENTS.map((ag) => {

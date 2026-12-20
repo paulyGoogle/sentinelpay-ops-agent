@@ -882,14 +882,12 @@ export function FraudTriageView({
       )}
       </div>
 
-      {/* ZONE 2: Full-Width Live 5-Agent Flowchart */}
-      <div className="w-full px-6 lg:px-10">
-        <PipelineStrip
-          steps={analysis?.agent_steps ?? []}
-          isRunning={isRunning}
-          hitlPending={hitl?.status === 'PENDING_CONFIRMATION'}
-        />
-      </div>
+      {/* ZONE 2: Collapsible Full-Width Live 5-Agent Flowchart */}
+      <PipelineStrip
+        steps={analysis?.agent_steps ?? []}
+        isRunning={isRunning}
+        hitlPending={hitl?.status === 'PENDING_CONFIRMATION'}
+      />
 
       {/* ZONE 3: Key Findings + Collapsed Technical Details */}
       {analysis ? (

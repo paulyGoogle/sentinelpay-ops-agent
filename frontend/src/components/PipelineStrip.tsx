@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { AgentStepTrace } from '../types';
 import { AgentFlowDiagram } from './AgentFlowDiagram';
 
@@ -48,6 +50,7 @@ export function PipelineStrip({
   isRunning,
   hitlPending = false,
 }: PipelineStripProps) {
+  const [showFlowDiagram, setShowFlowDiagram] = useState(false);
   const coord = findStep(steps, 'fraud_ops_coordinator', [
     'coordinator',
     'intake',
@@ -96,21 +99,46 @@ export function PipelineStrip({
         : 'HITL GATE';
 
   return (
-    <section className="space-y-2.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xs font-semibold text-zinc-950">
-          How the 5 agents handled this
-        </h2>
-        <span className="text-[11px] text-zinc-400">
-          Live vector flow · 2 specialists run in parallel
-        </span>
+    <section
+      aria-label="How the 5 agents handled this"
+      className="w-full space-y-4"
+    >
+      <div className="mx-auto w-full max-w-5xl px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white px-5 py-3.5">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-zinc-950">
+              How the 5 agents handled this
+            </h2>
+            <p className="text-xs text-zinc-500">
+              5 agents · 2 specialists ran in parallel
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowFlowDiagram((prev) => !prev)}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
+          >
+            <span>
+              {showFlowDiagram ? 'Hide flow diagram' : 'Show flow diagram'}
+            </span>
+            {showFlowDiagram ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </div>
       </div>
 
-      <AgentFlowDiagram
-        variant="architecture"
-        stepTimings={stepTimings}
-        hitlLabel={hitlLabel}
-      />
+      {showFlowDiagram ? (
+        <div className="w-full px-6 lg:px-10">
+          <AgentFlowDiagram
+            variant="architecture"
+            stepTimings={stepTimings}
+            hitlLabel={hitlLabel}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }
