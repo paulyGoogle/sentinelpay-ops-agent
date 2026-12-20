@@ -99,15 +99,15 @@ function layoutWaterfallSpans(spans: SpanRecord[]): {
   return { rows, totalMs: maxEnd };
 }
 
-function getStatusPillClass(status: string): string {
+function getStatusBadgeClass(status: string): string {
   const s = status.toUpperCase();
   if (s === 'ERROR' || s === 'FAILED' || s === 'BLOCKED') {
-    return 'border-red-200 bg-red-50 text-red-800';
+    return 'bg-rose-50 text-rose-700';
   }
   if (s === 'PENDING' || s === 'PENDING_CONFIRMATION') {
-    return 'border-amber-200 bg-amber-50 text-amber-800';
+    return 'bg-amber-50 text-amber-700';
   }
-  return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+  return 'bg-emerald-50 text-emerald-700';
 }
 
 export function ObservabilityView({
@@ -135,343 +135,350 @@ export function ObservabilityView({
   const svgHeight = Math.max(headerHeight + rows.length * rowHeight + 12, 96);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-neutral-950">
+    <div className="space-y-8">
+      {/* Borderless Header */}
+      <header className="pb-6 border-b border-zinc-100 flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
             Agent Activity &amp; Privacy
           </h1>
-          <p className="text-xs text-neutral-500 mt-1">
+          <p className="text-sm text-zinc-500">
             Step-by-step timeline of what each AI agent checked, proof that
             private numbers were masked, and a log of every tool call.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {traceId ? (
-            <span className="px-3 py-1.5 rounded-full border border-neutral-200 bg-stone-50 text-[11px] font-mono text-neutral-700">
-              Trace: {traceId}
+            <span className="px-3 py-1 rounded-full bg-zinc-100/80 text-[11px] font-mono text-zinc-600">
+              {traceId}
             </span>
           ) : null}
           <button
             type="button"
             disabled={refreshing}
             onClick={() => void onRefreshTraces()}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-neutral-200 bg-white text-xs font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zinc-100 text-xs font-medium text-zinc-800 hover:bg-zinc-200/70 disabled:opacity-50 cursor-pointer transition-colors"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
             />
-            <span>Refresh Activity</span>
+            <span>Refresh</span>
           </button>
+        </div>
+      </header>
+
+      {/* ONE Stat Strip */}
+      <div className="rounded-2xl border border-zinc-200/80 bg-white grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-100 overflow-hidden">
+        <div className="p-5 space-y-1">
+          <p className="text-xs text-zinc-500">Private Items Masked</p>
+          <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
+            {piiReport?.redactions_count ?? 0}
+          </p>
+          <p className="text-[11px] text-zinc-400">Hidden before AI &amp; logs</p>
+        </div>
+        <div className="p-5 space-y-1">
+          <p className="text-xs text-zinc-500">Agent Steps</p>
+          <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
+            {rows.length}
+          </p>
+          <p className="text-[11px] text-zinc-400">Recorded timeline spans</p>
+        </div>
+        <div className="p-5 space-y-1">
+          <p className="text-xs text-zinc-500">Total Time</p>
+          <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
+            {rows.length > 0 ? `${Math.round(totalMs)}ms` : '—'}
+          </p>
+          <p className="text-[11px] text-zinc-400">End-to-end run duration</p>
+        </div>
+        <div className="p-5 space-y-1">
+          <p className="text-xs text-zinc-500">Tool Logs</p>
+          <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
+            {intentOutcomeLogs.length}
+          </p>
+          <p className="text-[11px] text-zinc-400">Planned vs. actual actions</p>
         </div>
       </div>
 
+      {/* Privacy Proof */}
       {piiReport ? (
         <PiiDiffStrip report={piiReport} variant="full" />
       ) : (
-        <div className="rounded-xl border border-neutral-200 bg-stone-50 p-5 text-xs text-neutral-500">
-          Run a Payment Check to inspect private data masking and agent activity.
+        <div className="rounded-2xl border border-zinc-200/80 bg-white p-6 text-xs text-zinc-500">
+          Run a Payment Check to inspect private data masking and agent
+          activity.
         </div>
       )}
 
-      <section className="rounded-xl border border-neutral-200 bg-white overflow-hidden">
-        <div className="px-4 py-3 border-b border-neutral-200 bg-stone-50 flex items-center justify-between">
-          <div>
-            <h2 className="text-xs font-semibold tracking-tight text-neutral-950">
-              Agent Step Timeline
-            </h2>
-            <p className="text-[11px] text-neutral-500 mt-0.5">
-              Click any step row to inspect masked details
-            </p>
-          </div>
-          <span className="text-[11px] font-mono text-neutral-600">
-            {rows.length} step{rows.length === 1 ? '' : 's'} · Total{' '}
-            {Math.round(totalMs)}ms
+      {/* Timeline Waterfall */}
+      <section className="space-y-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-xs font-semibold text-zinc-950">
+            Agent Step Timeline
+          </h2>
+          <span className="text-[11px] text-zinc-400">
+            Click any step to inspect details
           </span>
         </div>
 
-        {rows.length === 0 ? (
-          <div className="p-8 text-center text-xs text-neutral-500">
-            No steps recorded yet. Run a Payment Check to populate the timeline.
-          </div>
-        ) : (
-          <div className="p-4 space-y-4">
-            <div className="overflow-x-auto border border-neutral-200 rounded-lg bg-white">
-              <svg
-                viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                className="w-full min-w-[720px] h-auto block"
-                role="img"
-                aria-label="OpenTelemetry trace waterfall"
-              >
-                <rect
-                  x={0}
-                  y={0}
-                  width={svgWidth}
-                  height={headerHeight}
-                  className="fill-stone-50"
-                />
-                <line
-                  x1={0}
-                  y1={headerHeight}
-                  x2={svgWidth}
-                  y2={headerHeight}
-                  className="stroke-neutral-200"
-                  strokeWidth={1}
-                />
-                <line
-                  x1={labelColWidth}
-                  y1={0}
-                  x2={labelColWidth}
-                  y2={svgHeight}
-                  className="stroke-neutral-200"
-                  strokeWidth={1}
-                />
-
-                <text
-                  x={14}
-                  y={18}
-                  className="fill-neutral-500 text-[10px] font-mono uppercase"
+        <div className="rounded-2xl border border-zinc-200/80 bg-white overflow-hidden">
+          {rows.length === 0 ? (
+            <div className="p-8 text-center text-xs text-zinc-500">
+              No steps recorded yet. Run a Payment Check to populate the
+              timeline.
+            </div>
+          ) : (
+            <div className="divide-y divide-zinc-100">
+              <div className="overflow-x-auto">
+                <svg
+                  viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                  className="w-full min-w-[720px] h-auto block"
+                  role="img"
+                  aria-label="Agent step timeline"
                 >
-                  Span Name
-                </text>
-                <text
-                  x={chartLeft}
-                  y={18}
-                  className="fill-neutral-500 text-[10px] font-mono"
-                >
-                  0ms
-                </text>
-                <text
-                  x={chartLeft + chartWidth / 2}
-                  y={18}
-                  textAnchor="middle"
-                  className="fill-neutral-400 text-[10px] font-mono"
-                >
-                  {Math.round(totalMs / 2)}ms
-                </text>
-                <text
-                  x={chartLeft + chartWidth}
-                  y={18}
-                  textAnchor="end"
-                  className="fill-neutral-500 text-[10px] font-mono"
-                >
-                  {Math.round(totalMs)}ms
-                </text>
-                <text
-                  x={durationColX}
-                  y={18}
-                  className="fill-neutral-500 text-[10px] font-mono uppercase"
-                >
-                  Duration
-                </text>
-
-                {[0.25, 0.5, 0.75].map((pct) => (
+                  <rect
+                    x={0}
+                    y={0}
+                    width={svgWidth}
+                    height={headerHeight}
+                    className="fill-zinc-50"
+                  />
                   <line
-                    key={pct}
-                    x1={chartLeft + chartWidth * pct}
+                    x1={0}
                     y1={headerHeight}
-                    x2={chartLeft + chartWidth * pct}
-                    y2={svgHeight}
-                    className="stroke-neutral-100"
+                    x2={svgWidth}
+                    y2={headerHeight}
+                    className="stroke-zinc-200"
                     strokeWidth={1}
                   />
-                ))}
+                  <line
+                    x1={labelColWidth}
+                    y1={0}
+                    x2={labelColWidth}
+                    y2={svgHeight}
+                    className="stroke-zinc-200"
+                    strokeWidth={1}
+                  />
 
-                {rows.map((row, idx) => {
-                  const y = headerHeight + idx * rowHeight;
-                  const isSelected = selectedSpan?.span_id === row.span.span_id;
-                  const indent = Math.min(row.depth * 14, 56);
-                  const barX =
-                    chartLeft + (row.startMs / totalMs) * chartWidth;
-                  const rawBarW = (row.durationMs / totalMs) * chartWidth;
-                  const barW = Math.max(rawBarW, 6);
-                  const isError =
-                    row.span.status.toUpperCase() === 'ERROR' ||
-                    row.span.status.toUpperCase() === 'FAILED';
-                  const isPending =
-                    row.span.status.toUpperCase().includes('PENDING');
+                  <text
+                    x={14}
+                    y={18}
+                    className="fill-zinc-500 text-[10px] font-mono uppercase"
+                  >
+                    Step Name
+                  </text>
+                  <text
+                    x={chartLeft}
+                    y={18}
+                    className="fill-zinc-500 text-[10px] font-mono"
+                  >
+                    0ms
+                  </text>
+                  <text
+                    x={chartLeft + chartWidth / 2}
+                    y={18}
+                    textAnchor="middle"
+                    className="fill-zinc-400 text-[10px] font-mono"
+                  >
+                    {Math.round(totalMs / 2)}ms
+                  </text>
+                  <text
+                    x={chartLeft + chartWidth}
+                    y={18}
+                    textAnchor="end"
+                    className="fill-zinc-500 text-[10px] font-mono"
+                  >
+                    {Math.round(totalMs)}ms
+                  </text>
+                  <text
+                    x={durationColX}
+                    y={18}
+                    className="fill-zinc-500 text-[10px] font-mono uppercase"
+                  >
+                    Time
+                  </text>
 
-                  const truncatedName =
-                    row.span.name.length > 30
-                      ? `${row.span.name.slice(0, 29)}…`
-                      : row.span.name;
+                  {[0.25, 0.5, 0.75].map((pct) => (
+                    <line
+                      key={pct}
+                      x1={chartLeft + chartWidth * pct}
+                      y1={headerHeight}
+                      x2={chartLeft + chartWidth * pct}
+                      y2={svgHeight}
+                      className="stroke-zinc-100"
+                      strokeWidth={1}
+                    />
+                  ))}
 
-                  return (
-                    <g
-                      key={row.span.span_id}
-                      onClick={() => setSelectedSpanId(row.span.span_id)}
-                      className="cursor-pointer"
-                    >
-                      <rect
-                        x={0}
-                        y={y}
-                        width={svgWidth}
-                        height={rowHeight}
-                        className={
-                          isSelected
-                            ? 'fill-stone-100'
-                            : idx % 2 === 0
-                              ? 'fill-white hover:fill-stone-50'
-                              : 'fill-stone-50/40 hover:fill-stone-50'
-                        }
-                      />
-                      <line
-                        x1={0}
-                        y1={y + rowHeight}
-                        x2={svgWidth}
-                        y2={y + rowHeight}
-                        className="stroke-neutral-100"
-                        strokeWidth={1}
-                      />
+                  {rows.map((row, idx) => {
+                    const y = headerHeight + idx * rowHeight;
+                    const isSelected = selectedSpan?.span_id === row.span.span_id;
+                    const indent = Math.min(row.depth * 14, 56);
+                    const barX =
+                      chartLeft + (row.startMs / totalMs) * chartWidth;
+                    const rawBarW = (row.durationMs / totalMs) * chartWidth;
+                    const barW = Math.max(rawBarW, 6);
+                    const isError =
+                      row.span.status.toUpperCase() === 'ERROR' ||
+                      row.span.status.toUpperCase() === 'FAILED';
+                    const isPending =
+                      row.span.status.toUpperCase().includes('PENDING');
 
-                      <text
-                        x={14 + indent}
-                        y={y + 21}
-                        className="fill-neutral-900 text-[11px] font-mono"
+                    const truncatedName =
+                      row.span.name.length > 30
+                        ? `${row.span.name.slice(0, 29)}…`
+                        : row.span.name;
+
+                    return (
+                      <g
+                        key={row.span.span_id}
+                        onClick={() => setSelectedSpanId(row.span.span_id)}
+                        className="cursor-pointer"
                       >
-                        {row.depth > 0 ? '└ ' : ''}
-                        {truncatedName}
-                      </text>
+                        <rect
+                          x={0}
+                          y={y}
+                          width={svgWidth}
+                          height={rowHeight}
+                          className={
+                            isSelected
+                              ? 'fill-zinc-100'
+                              : idx % 2 === 0
+                                ? 'fill-white hover:fill-zinc-50'
+                                : 'fill-zinc-50/40 hover:fill-zinc-50'
+                          }
+                        />
+                        <line
+                          x1={0}
+                          y1={y + rowHeight}
+                          x2={svgWidth}
+                          y2={y + rowHeight}
+                          className="stroke-zinc-100"
+                          strokeWidth={1}
+                        />
 
-                      <rect
-                        x={barX}
-                        y={y + 9}
-                        width={barW}
-                        height={16}
-                        rx={4}
-                        className={
-                          isError
-                            ? 'fill-red-600'
-                            : isPending
-                              ? 'fill-amber-500'
-                              : row.depth === 0
-                                ? 'fill-neutral-950'
-                                : 'fill-neutral-700'
-                        }
-                      />
+                        <text
+                          x={14 + indent}
+                          y={y + 21}
+                          className="fill-zinc-900 text-[11px] font-mono"
+                        >
+                          {row.depth > 0 ? '└ ' : ''}
+                          {truncatedName}
+                        </text>
 
-                      <text
-                        x={durationColX}
-                        y={y + 21}
-                        className="fill-neutral-700 text-[11px] font-mono"
-                      >
-                        {Math.round(row.durationMs)}ms
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
+                        <rect
+                          x={barX}
+                          y={y + 9}
+                          width={barW}
+                          height={16}
+                          rx={4}
+                          className={
+                            isError
+                              ? 'fill-rose-600'
+                              : isPending
+                                ? 'fill-amber-500'
+                                : row.depth === 0
+                                  ? 'fill-zinc-950'
+                                  : 'fill-zinc-700'
+                          }
+                        />
 
-            {selectedSpan ? (
-              <div className="rounded-lg border border-neutral-200 bg-stone-50 p-3.5 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono font-semibold text-neutral-950">
+                        <text
+                          x={durationColX}
+                          y={y + 21}
+                          className="fill-zinc-700 text-[11px] font-mono"
+                        >
+                          {Math.round(row.durationMs)}ms
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+
+              {selectedSpan ? (
+                <div className="p-5 bg-zinc-50/50 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-mono font-semibold text-zinc-950">
                       {selectedSpan.name}
                     </span>
-                    <span className="text-[11px] font-mono text-neutral-500">
-                      span_id={selectedSpan.span_id}
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getStatusBadgeClass(
+                        selectedSpan.status,
+                      )}`}
+                    >
+                      {selectedSpan.status}
                     </span>
                   </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full border text-[10px] font-mono font-medium ${getStatusPillClass(
-                      selectedSpan.status,
-                    )}`}
-                  >
-                    {selectedSpan.status}
-                  </span>
+                  <pre className="font-mono text-[11px] text-zinc-700 overflow-x-auto leading-relaxed">
+                    {JSON.stringify(selectedSpan.attributes ?? {}, null, 2)}
+                  </pre>
                 </div>
-                <pre className="font-mono text-[11px] text-neutral-800 bg-white border border-neutral-200 rounded-md p-2.5 overflow-x-auto leading-relaxed">
-                  {JSON.stringify(selectedSpan.attributes ?? {}, null, 2)}
-                </pre>
-              </div>
-            ) : null}
-          </div>
-        )}
+              ) : null}
+            </div>
+          )}
+        </div>
       </section>
 
-      <section className="rounded-xl border border-neutral-200 bg-white overflow-hidden">
-        <div className="px-4 py-3 border-b border-neutral-200 bg-stone-50 flex items-center justify-between">
-          <div>
-            <h2 className="text-xs font-semibold tracking-tight text-neutral-950">
-              Agent Actions &amp; Results Log
-            </h2>
-            <p className="text-[11px] text-neutral-500 mt-0.5">
-              Shows what each agent planned to do vs. what actually happened,
-              with private numbers masked
-            </p>
-          </div>
-          <span className="text-[11px] font-mono text-neutral-500">
+      {/* Agent Actions & Results */}
+      <section className="space-y-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-xs font-semibold text-zinc-950">
+            Agent Actions &amp; Results
+          </h2>
+          <span className="text-[11px] text-zinc-400">
             {intentOutcomeLogs.length} record
             {intentOutcomeLogs.length === 1 ? '' : 's'}
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-neutral-200 text-[11px] font-medium uppercase tracking-wider text-neutral-400">
-                <th className="py-2.5 px-4">Agent / Tool</th>
-                <th className="py-2.5 px-4">Planned Action (Before)</th>
-                <th className="py-2.5 px-4">Result (After)</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-4 text-right">Time</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 text-xs">
-              {intentOutcomeLogs.length > 0 ? (
-                intentOutcomeLogs.map((log, idx) => (
-                  <tr
-                    key={`${log.timestamp}-${log.tool_name}-${idx}`}
-                    className="hover:bg-stone-50/70 align-top"
-                  >
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <p className="font-mono font-semibold text-neutral-950">
-                        {log.tool_name}
-                      </p>
-                      <p className="text-[11px] font-mono text-neutral-500 mt-0.5">
-                        {log.agent_name}
-                      </p>
-                    </td>
-                    <td className="py-3 px-4 max-w-xs">
-                      <p className="text-neutral-800 leading-relaxed">
-                        {log.intent_summary}
-                      </p>
-                      <pre className="mt-1.5 p-2 rounded border border-neutral-200 bg-stone-50 font-mono text-[10px] text-neutral-700 overflow-x-auto max-h-24">
-                        {JSON.stringify(log.intended_args_redacted, null, 2)}
-                      </pre>
-                    </td>
-                    <td className="py-3 px-4 max-w-xs text-neutral-700 leading-relaxed">
-                      {log.outcome_summary}
-                    </td>
-                    <td className="py-3 px-3 whitespace-nowrap">
-                      <span
-                        className={`px-2 py-0.5 rounded-full border text-[10px] font-mono font-medium ${getStatusPillClass(
-                          log.outcome_status,
-                        )}`}
-                      >
-                        {log.outcome_status}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono text-neutral-700 whitespace-nowrap">
+        <div className="rounded-2xl border border-zinc-200/80 bg-white divide-y divide-zinc-100 overflow-hidden">
+          {intentOutcomeLogs.length > 0 ? (
+            intentOutcomeLogs.map((log, idx) => (
+              <div
+                key={`${log.timestamp}-${log.tool_name}-${idx}`}
+                className="p-5 space-y-2 hover:bg-zinc-50/60 transition-colors"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-zinc-950 font-mono">
+                      {log.tool_name}
+                    </span>
+                    <span className="text-[11px] text-zinc-400 font-mono">
+                      {log.agent_name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${getStatusBadgeClass(
+                        log.outcome_status,
+                      )}`}
+                    >
+                      {log.outcome_status}
+                    </span>
+                    <span className="text-[11px] font-mono text-zinc-500">
                       {Math.round(log.latency_ms)}ms
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="py-8 px-4 text-center text-xs text-neutral-500"
-                  >
-                    No action logs recorded yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <p className="text-zinc-700 leading-relaxed">
+                    <span className="text-zinc-400">Planned: </span>
+                    {log.intent_summary}
+                  </p>
+                  <p className="text-zinc-700 leading-relaxed">
+                    <span className="text-zinc-400">Result: </span>
+                    {log.outcome_summary}
+                  </p>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="p-8 text-center text-xs text-zinc-500">
+              No action logs recorded yet.
+            </div>
+          )}
         </div>
       </section>
     </div>

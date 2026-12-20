@@ -335,7 +335,7 @@ export function App() {
               {activeTab === 'documentation' ? (
                 <DocumentationView />
               ) : (
-                <div className="max-w-6xl mx-auto p-6 space-y-5">
+                <div className="max-w-5xl mx-auto px-6 py-8">
                   {activeTab === 'home' ? (
                     <DashboardHomeView
                       mode={runtimeStatus.mode}
@@ -348,66 +348,37 @@ export function App() {
                       onSelectTab={handleSelectTab}
                     />
                   ) : activeTab === 'triage' ? (
-                    <>
-                      <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
-                        <span className="font-semibold text-zinc-900">
-                          Payment Check:
-                        </span>{' '}
-                        See how the 5 AI agents check a flagged payment, review
-                        why it looks risky, and approve or reject any account
-                        freeze.
-                      </div>
-                      <FraudTriageView
-                        scenarios={scenarios}
-                        selectedScenarioId={selectedScenarioId}
-                        promptOverride={promptOverride}
-                        onChangePromptOverride={setPromptOverride}
-                        onRunTriage={() => handleRunTriage()}
-                        isRunning={isRunning}
-                        analysis={analysis}
-                        hitlDecision={hitlDecision}
-                        onSubmitHitlDecision={handleSubmitHitlDecision}
-                        fastModel={runtimeStatus.fast_model}
-                        proModel={runtimeStatus.pro_model}
-                        error={triageError}
-                      />
-                    </>
+                    <FraudTriageView
+                      scenarios={scenarios}
+                      selectedScenarioId={selectedScenarioId}
+                      promptOverride={promptOverride}
+                      onChangePromptOverride={setPromptOverride}
+                      onRunTriage={() => handleRunTriage()}
+                      isRunning={isRunning}
+                      analysis={analysis}
+                      hitlDecision={hitlDecision}
+                      onSubmitHitlDecision={handleSubmitHitlDecision}
+                      fastModel={runtimeStatus.fast_model}
+                      proModel={runtimeStatus.pro_model}
+                      error={triageError}
+                    />
                   ) : activeTab === 'observability' ? (
-                    <>
-                      <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
-                        <span className="font-semibold text-zinc-900">
-                          Agent Activity &amp; Privacy:
-                        </span>{' '}
-                        See every step the AI agents took, how long each step
-                        lasted, and proof that private customer numbers were
-                        masked.
-                      </div>
-                      <ObservabilityView
-                        traceId={analysis?.trace_id ?? null}
-                        piiReport={analysis?.pii_redaction_report ?? null}
-                        spans={analysis?.spans ?? []}
-                        intentOutcomeLogs={analysis?.intent_outcome_logs ?? []}
-                        onRefreshTraces={handleRefreshTraces}
-                        refreshing={tracesRefreshing}
-                      />
-                    </>
+                    <ObservabilityView
+                      traceId={analysis?.trace_id ?? null}
+                      piiReport={analysis?.pii_redaction_report ?? null}
+                      spans={analysis?.spans ?? []}
+                      intentOutcomeLogs={analysis?.intent_outcome_logs ?? []}
+                      onRefreshTraces={handleRefreshTraces}
+                      refreshing={tracesRefreshing}
+                    />
                   ) : (
-                    <>
-                      <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
-                        <span className="font-semibold text-zinc-900">
-                          Past Cases &amp; Memory:
-                        </span>{' '}
-                        Search past fraud cases and review short summaries of
-                        earlier checks saved for this session.
-                      </div>
-                      <MemoryView
-                        sessionId={sessionId}
-                        memory={memory}
-                        loading={memoryLoading}
-                        error={memoryError}
-                        onRefresh={loadMemory}
-                      />
-                    </>
+                    <MemoryView
+                      sessionId={sessionId}
+                      memory={memory}
+                      loading={memoryLoading}
+                      error={memoryError}
+                      onRefresh={loadMemory}
+                    />
                   )}
                 </div>
               )}

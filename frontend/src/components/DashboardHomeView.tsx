@@ -92,14 +92,13 @@ export function DashboardHomeView({
     !hitlDecision
       ? 1
       : 0;
-  const maskedCount =
-    analysis?.pii_redaction_report?.redactions_count ?? 0;
+  const maskedCount = analysis?.pii_redaction_report?.redactions_count ?? 0;
 
   return (
-    <div className="space-y-8">
-      {/* Centered Welcome Header */}
-      <section className="text-center max-w-2xl mx-auto pt-2 space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-700">
+    <div className="space-y-10">
+      {/* Centered Hero on White Canvas */}
+      <section className="text-center max-w-2xl mx-auto pt-4 space-y-5">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100/80 text-xs font-medium text-zinc-600">
           <span
             className={
               isLive
@@ -113,8 +112,8 @@ export function DashboardHomeView({
           </span>
         </div>
 
-        <div className="space-y-2">
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950">
+        <div className="space-y-2.5">
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950">
             SentinelPay Ops Command Center
           </h1>
           <p className="text-sm text-zinc-600 leading-relaxed">
@@ -136,20 +135,20 @@ export function DashboardHomeView({
           <button
             type="button"
             onClick={() => onSelectTab('onepager')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-zinc-200 bg-white text-zinc-900 text-xs font-medium hover:bg-zinc-50 hover:border-zinc-300 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-100 text-zinc-800 text-xs font-medium hover:bg-zinc-200/70 transition-colors cursor-pointer"
           >
             <span>View 1-Pager</span>
           </button>
         </div>
       </section>
 
-      {/* Workspace at a glance */}
-      <section className="space-y-2.5">
+      {/* At a glance */}
+      <section className="space-y-3">
         <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-          Workspace at a glance
+          At a glance
         </p>
-        <div className="rounded-2xl border border-zinc-200 bg-white grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-200 overflow-hidden">
-          <div className="p-4 sm:p-5 space-y-1">
+        <div className="rounded-2xl border border-zinc-200/80 bg-white grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-100 overflow-hidden">
+          <div className="p-5 space-y-1">
             <p className="text-xs text-zinc-500">Alerts Ready</p>
             <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
               {scenariosLoading ? '—' : scenarios.length}
@@ -159,7 +158,7 @@ export function DashboardHomeView({
             </p>
           </div>
 
-          <div className="p-4 sm:p-5 space-y-1">
+          <div className="p-5 space-y-1">
             <p className="text-xs text-zinc-500">Waiting for Approval</p>
             <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
               {pendingApprovalCount}
@@ -171,7 +170,7 @@ export function DashboardHomeView({
             </p>
           </div>
 
-          <div className="p-4 sm:p-5 space-y-1">
+          <div className="p-5 space-y-1">
             <p className="text-xs text-zinc-500">Private Data Masked</p>
             <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
               {maskedCount}
@@ -183,7 +182,7 @@ export function DashboardHomeView({
             </p>
           </div>
 
-          <div className="p-4 sm:p-5 space-y-1">
+          <div className="p-5 space-y-1">
             <p className="text-xs text-zinc-500">Quality Checks</p>
             <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
               10/10
@@ -196,35 +195,33 @@ export function DashboardHomeView({
       </section>
 
       {/* Focus now */}
-      <section className="space-y-2.5">
+      <section className="space-y-3">
         <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
           Focus now
         </p>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          {/* Left: Alerts ready to review */}
-          <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/70">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          {/* Left: Sample cases to test */}
+          <div className="rounded-2xl border border-zinc-200/80 bg-white overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-zinc-100 flex items-center justify-between">
               <h2 className="text-xs font-semibold text-zinc-950">
-                Alerts ready to review
+                Sample cases to test
               </h2>
-              <span className="text-[11px] font-mono text-zinc-500">
-                Click to check
-              </span>
+              <span className="text-[11px] text-zinc-400">1-click run</span>
             </div>
 
             {scenariosLoading ? (
               <div className="p-4 space-y-2.5">
-                <div className="h-14 rounded-xl bg-zinc-100 animate-pulse" />
-                <div className="h-14 rounded-xl bg-zinc-100 animate-pulse" />
-                <div className="h-14 rounded-xl bg-zinc-100 animate-pulse" />
+                <div className="h-12 rounded-xl bg-zinc-100 animate-pulse" />
+                <div className="h-12 rounded-xl bg-zinc-100 animate-pulse" />
+                <div className="h-12 rounded-xl bg-zinc-100 animate-pulse" />
               </div>
             ) : scenarios.length === 0 ? (
               <div className="p-6 text-xs text-zinc-500">
                 No alerts loaded from the backend API yet.
               </div>
             ) : (
-              <div className="divide-y divide-zinc-200">
+              <div className="divide-y divide-zinc-100">
                 {scenarios.map((scenario) => {
                   const plain = getPlainScenario(scenario);
                   return (
@@ -232,7 +229,7 @@ export function DashboardHomeView({
                       key={scenario.id}
                       type="button"
                       onClick={() => onTriageScenario(scenario.id)}
-                      className="w-full text-left px-5 py-3.5 hover:bg-zinc-50 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+                      className="w-full text-left px-5 py-4 hover:bg-zinc-50/80 transition-colors flex items-center justify-between gap-4 cursor-pointer"
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -244,7 +241,7 @@ export function DashboardHomeView({
                           <span className="text-xs font-semibold text-zinc-950">
                             {plain.title}
                           </span>
-                          <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                          <span className="text-[11px] text-zinc-400 shrink-0">
                             {getPlainSeverityLabel(scenario.severity)}
                           </span>
                         </div>
@@ -252,9 +249,9 @@ export function DashboardHomeView({
                           {plain.summary}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-900 shrink-0">
-                        <span>Check</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-zinc-500" />
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 shrink-0">
+                        <span>Run</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </button>
                   );
@@ -263,18 +260,16 @@ export function DashboardHomeView({
             )}
           </div>
 
-          {/* Right: What you're looking at */}
-          <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/70">
+          {/* Right: Inside this workspace */}
+          <div className="rounded-2xl border border-zinc-200/80 bg-white overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-zinc-100 flex items-center justify-between">
               <h2 className="text-xs font-semibold text-zinc-950">
-                What you&apos;re looking at
+                Inside this workspace
               </h2>
-              <span className="text-[11px] font-mono text-zinc-500">
-                4 workspace views
-              </span>
+              <span className="text-[11px] text-zinc-400">4 views</span>
             </div>
 
-            <div className="divide-y divide-zinc-200">
+            <div className="divide-y divide-zinc-100">
               {WORKSPACE_GUIDE.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -282,12 +277,10 @@ export function DashboardHomeView({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectTab(item.id)}
-                    className="w-full text-left px-5 py-3.5 hover:bg-zinc-50 transition-colors flex items-start justify-between gap-4 cursor-pointer"
+                    className="w-full text-left px-5 py-4 hover:bg-zinc-50/80 transition-colors flex items-start justify-between gap-4 cursor-pointer"
                   >
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-7 h-7 rounded-lg border border-zinc-200 bg-zinc-50 flex items-center justify-center shrink-0 mt-0.5">
-                        <Icon className="w-3.5 h-3.5 text-zinc-700" />
-                      </div>
+                      <Icon className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
                       <div className="space-y-0.5 min-w-0">
                         <p className="text-xs font-semibold text-zinc-950">
                           {item.title}
