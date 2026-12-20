@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Moon, Sun } from 'lucide-react';
 
 export interface PythonCodeBlockProps {
   code: string;
@@ -78,7 +78,7 @@ const PYTHON_TYPES = new Set([
   'Optional',
 ]);
 
-const TOKEN_CLASS: Record<TokenKind, string> = {
+const LIGHT_TOKEN_CLASS: Record<TokenKind, string> = {
   comment: 'text-zinc-400 italic',
   keyword: 'text-violet-700 font-medium',
   string: 'text-emerald-700',
@@ -88,6 +88,18 @@ const TOKEN_CLASS: Record<TokenKind, string> = {
   function: 'text-blue-700',
   kwarg: 'text-zinc-950 font-medium',
   plain: 'text-zinc-800',
+};
+
+const DARK_TOKEN_CLASS: Record<TokenKind, string> = {
+  comment: 'text-zinc-500 italic',
+  keyword: 'text-violet-400 font-medium',
+  string: 'text-emerald-400',
+  decorator: 'text-amber-300',
+  number: 'text-amber-300',
+  type: 'text-sky-400 font-medium',
+  function: 'text-blue-400',
+  kwarg: 'text-zinc-200',
+  plain: 'text-zinc-100',
 };
 
 function tokenizePythonLines(source: string): Token[][] {
@@ -266,8 +278,11 @@ function tokenizePythonLines(source: string): Token[][] {
 }
 
 export function PythonCodeBlock({ code, filePath }: PythonCodeBlockProps) {
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [copied, setCopied] = useState(false);
   const lines = useMemo(() => tokenizePythonLines(code), [code]);
+  const isDark = theme === 'dark';
+  const tokenClassMap = isDark ? DARK_TOKEN_CLASS : LIGHT_TOKEN_CLASS;
 
   const handleCopy = async () => {
     try {
@@ -280,47 +295,128 @@ export function PythonCodeBlock({ code, filePath }: PythonCodeBlockProps) {
   };
 
   return (
-    <div className="bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-zinc-100 bg-white">
+    <div className={isDark ? 'bg-zinc-950 text-zinc-100' : 'bg-white'}>
+      <div
+        className={
+          isDark
+            ? 'flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-zinc-800/80 bg-zinc-900/90'
+            : 'flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-zinc-100 bg-white'
+        }
+      >
         <div className="flex items-center gap-2 min-w-0">
-          <code className="font-mono text-[11px] text-zinc-600 truncate">
+          <code
+            className={
+              isDark
+                ? 'font-mono text-[11px] text-zinc-300 truncate'
+                : 'font-mono text-[11px] text-zinc-600 truncate'
+            }
+          >
             {filePath}
           </code>
-          <span className="px-2 py-0.5 rounded-full bg-zinc-100 text-[10px] font-mono text-zinc-600 shrink-0">
+          <span
+            className={
+              isDark
+                ? 'px-2 py-0.5 rounded-full bg-zinc-800 text-[10px] font-mono text-zinc-300 shrink-0'
+                : 'px-2 py-0.5 rounded-full bg-zinc-100 text-[10px] font-mono text-zinc-600 shrink-0'
+            }
+          >
             Python
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleCopy()}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200 bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer shrink-0"
-        >
-          {copied ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-700">Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3.5 h-3.5 text-zinc-500" />
-              <span>Copy</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            className={
+              isDark
+                ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-700/80 bg-zinc-900 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors cursor-pointer'
+                : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200 bg-white text-[11px] font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer'
+            }
+          >
+            {isDark ? (
+              <>
+                <Sun className="h-3.5 w-3.5" />
+                <span>Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-3.5 w-3.5" />
+                <span>Dark</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            className={
+              isDark
+                ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-700/80 bg-zinc-900 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors cursor-pointer'
+                : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200 bg-white text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 transition-colors cursor-pointer'
+            }
+          >
+            {copied ? (
+              <>
+                <Check
+                  className={
+                    isDark
+                      ? 'w-3.5 h-3.5 text-emerald-400'
+                      : 'w-3.5 h-3.5 text-emerald-600'
+                  }
+                />
+                <span
+                  className={isDark ? 'text-emerald-400' : 'text-emerald-700'}
+                >
+                  Copied
+                </span>
+              </>
+            ) : (
+              <>
+                <Copy
+                  className={
+                    isDark
+                      ? 'w-3.5 h-3.5 text-zinc-400'
+                      : 'w-3.5 h-3.5 text-zinc-500'
+                  }
+                />
+                <span>Copy</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
-      <div className="bg-zinc-50/70 overflow-x-auto py-3 font-mono text-xs leading-6">
+      <div
+        className={
+          isDark
+            ? 'bg-zinc-950 text-zinc-100 overflow-x-auto py-3 font-mono text-xs leading-6'
+            : 'bg-zinc-50/70 overflow-x-auto py-3 font-mono text-xs leading-6'
+        }
+      >
         <div className="min-w-max">
           {lines.map((lineTokens, lineIdx) => (
-            <div key={lineIdx} className="flex px-2 hover:bg-zinc-100/60">
-              <span className="w-10 shrink-0 select-none pr-4 text-right text-zinc-400">
+            <div
+              key={lineIdx}
+              className={
+                isDark
+                  ? 'flex px-2 hover:bg-zinc-900/70'
+                  : 'flex px-2 hover:bg-zinc-100/60'
+              }
+            >
+              <span
+                className={
+                  isDark
+                    ? 'w-10 shrink-0 select-none pr-4 text-right text-zinc-600'
+                    : 'w-10 shrink-0 select-none pr-4 text-right text-zinc-400'
+                }
+              >
                 {lineIdx + 1}
               </span>
               <span className="whitespace-pre pr-4">
                 {lineTokens.length > 0 ? (
                   lineTokens.map((tok, tokIdx) => (
-                    <span key={tokIdx} className={TOKEN_CLASS[tok.kind]}>
+                    <span key={tokIdx} className={tokenClassMap[tok.kind]}>
                       {tok.text}
                     </span>
                   ))

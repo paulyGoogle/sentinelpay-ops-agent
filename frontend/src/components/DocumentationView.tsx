@@ -9,10 +9,12 @@ import {
   FileText,
   Info,
   Layers,
+  Moon,
   PlayCircle,
   Search,
   ShieldCheck,
   Sparkles,
+  Sun,
   TableProperties,
   Terminal,
   Video,
@@ -672,6 +674,7 @@ const PYTHON_KEYWORDS = new Set([
 function highlightPythonLine(
   line: string,
   lineKey: string,
+  isDark: boolean,
 ): React.ReactNode[] {
   const tokens: React.ReactNode[] = [];
   const tokenPattern =
@@ -687,37 +690,51 @@ function highlightPythonLine(
     const [full, comment, str, decorator, num, ident] = match;
     if (comment) {
       tokens.push(
-        <span key={`${lineKey}-${idx++}`} className="text-zinc-400 italic">
+        <span
+          key={`${lineKey}-${idx++}`}
+          className={isDark ? 'text-zinc-500 italic' : 'text-zinc-400 italic'}
+        >
           {comment}
         </span>,
       );
     } else if (str) {
       tokens.push(
-        <span key={`${lineKey}-${idx++}`} className="text-emerald-700">
+        <span
+          key={`${lineKey}-${idx++}`}
+          className={isDark ? 'text-emerald-400' : 'text-emerald-700'}
+        >
           {str}
         </span>,
       );
     } else if (decorator) {
       tokens.push(
-        <span key={`${lineKey}-${idx++}`} className="text-amber-600">
+        <span
+          key={`${lineKey}-${idx++}`}
+          className={isDark ? 'text-amber-300' : 'text-amber-600'}
+        >
           {decorator}
         </span>,
       );
     } else if (num) {
       tokens.push(
-        <span key={`${lineKey}-${idx++}`} className="text-amber-600">
+        <span
+          key={`${lineKey}-${idx++}`}
+          className={isDark ? 'text-amber-300' : 'text-amber-600'}
+        >
           {num}
         </span>,
       );
     } else if (ident) {
       const nextChar = line[match.index + full.length];
-      let cls = 'text-zinc-800';
+      let cls = isDark ? 'text-zinc-100' : 'text-zinc-800';
       if (PYTHON_KEYWORDS.has(ident)) {
-        cls = 'text-violet-700 font-medium';
+        cls = isDark
+          ? 'text-violet-400 font-medium'
+          : 'text-violet-700 font-medium';
       } else if (/^[A-Z][A-Za-z0-9_]*$/.test(ident)) {
-        cls = 'text-sky-700 font-medium';
+        cls = isDark ? 'text-sky-400 font-medium' : 'text-sky-700 font-medium';
       } else if (nextChar === '(') {
-        cls = 'text-blue-700';
+        cls = isDark ? 'text-blue-400' : 'text-blue-700';
       }
       tokens.push(
         <span key={`${lineKey}-${idx++}`} className={cls}>
@@ -739,6 +756,8 @@ function highlightPythonLine(
 
 function CodeBlock({ language, code }: { language: string; code: string }) {
   const [copied, setCopied] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const isDark = theme === 'dark';
   const normLang = language.trim().toLowerCase();
   const isPython = normLang === 'python' || normLang === 'py';
   const lines = useMemo(() => code.split('\n'), [code]);
@@ -753,47 +772,119 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
     }
   };
 
+  const controlBtnClass = isDark
+    ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-zinc-700/80 bg-zinc-900 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors cursor-pointer'
+    : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-zinc-200 bg-zinc-50 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 transition-colors cursor-pointer';
+
   return (
-    <div className="my-4 rounded-xl border border-zinc-200/80 bg-zinc-50/80 overflow-hidden">
-      <div className="flex items-center justify-between px-3.5 py-2 border-b border-zinc-200/70 bg-white">
-        <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+    <div
+      className={
+        isDark
+          ? 'my-4 rounded-xl border border-zinc-800 bg-zinc-950 overflow-hidden'
+          : 'my-4 rounded-xl border border-zinc-200/80 bg-zinc-50/80 overflow-hidden'
+      }
+    >
+      <div
+        className={
+          isDark
+            ? 'flex items-center justify-between px-4 py-2 border-b border-zinc-800/80 bg-zinc-900/90'
+            : 'flex items-center justify-between px-4 py-2 border-b border-zinc-100 bg-white'
+        }
+      >
+        <span
+          className={
+            isDark
+              ? 'text-[11px] font-mono uppercase tracking-wider text-zinc-300'
+              : 'text-[11px] font-mono uppercase tracking-wider text-zinc-500'
+          }
+        >
           {language || 'text'}
         </span>
-        <button
-          type="button"
-          onClick={() => void handleCopy()}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-100 text-[11px] font-medium text-zinc-700 hover:bg-zinc-200/70 hover:text-zinc-950 transition-colors cursor-pointer"
-        >
-          {copied ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-700">Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3.5 h-3.5 text-zinc-500" />
-              <span>Copy</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTheme(isDark ? 'light' : 'dark')}
+            className={controlBtnClass}
+            aria-label={isDark ? 'Switch to light code theme' : 'Switch to dark code theme'}
+          >
+            {isDark ? (
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-300" />
+                <span>Light</span>
+              </>
+            ) : (
+              <>
+                <Moon className="w-3.5 h-3.5 text-zinc-500" />
+                <span>Dark</span>
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleCopy()}
+            className={controlBtnClass}
+          >
+            {copied ? (
+              <>
+                <Check
+                  className={
+                    isDark
+                      ? 'w-3.5 h-3.5 text-emerald-400'
+                      : 'w-3.5 h-3.5 text-emerald-600'
+                  }
+                />
+                <span className={isDark ? 'text-emerald-400' : 'text-emerald-700'}>
+                  Copied
+                </span>
+              </>
+            ) : (
+              <>
+                <Copy
+                  className={
+                    isDark ? 'w-3.5 h-3.5 text-zinc-400' : 'w-3.5 h-3.5 text-zinc-500'
+                  }
+                />
+                <span>Copy</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
       {isPython ? (
-        <div className="p-4 overflow-x-auto text-xs leading-relaxed font-mono text-zinc-800">
+        <div
+          className={
+            isDark
+              ? 'p-4 overflow-x-auto text-xs leading-relaxed font-mono text-zinc-100'
+              : 'p-4 overflow-x-auto text-xs leading-relaxed font-mono text-zinc-800'
+          }
+        >
           <div className="min-w-max space-y-0.5">
             {lines.map((line, idx) => (
               <div key={`py-ln-${idx}`} className="flex">
-                <span className="w-7 pr-3 text-right text-[11px] text-zinc-400 select-none shrink-0">
+                <span
+                  className={
+                    isDark
+                      ? 'w-7 pr-3 text-right text-[11px] text-zinc-600 select-none shrink-0'
+                      : 'w-7 pr-3 text-right text-[11px] text-zinc-400 select-none shrink-0'
+                  }
+                >
                   {idx + 1}
                 </span>
                 <code className="whitespace-pre">
-                  {highlightPythonLine(line, `py-${idx}`)}
+                  {highlightPythonLine(line, `py-${idx}`, isDark)}
                 </code>
               </div>
             ))}
           </div>
         </div>
       ) : (
-        <pre className="p-4 overflow-x-auto text-xs leading-relaxed font-mono text-zinc-800">
+        <pre
+          className={
+            isDark
+              ? 'p-4 overflow-x-auto text-xs leading-relaxed font-mono text-zinc-100'
+              : 'p-4 overflow-x-auto text-xs leading-relaxed font-mono text-zinc-800'
+          }
+        >
           <code>{code}</code>
         </pre>
       )}

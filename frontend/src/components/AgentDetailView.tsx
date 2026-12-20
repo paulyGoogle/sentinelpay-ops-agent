@@ -464,11 +464,11 @@ export function AgentDetailView({
   onSelectAgent,
   onRunSampleCase,
 }: AgentDetailViewProps) {
-  const [showCode, setShowCode] = useState(false);
+  const [showCode, setShowCode] = useState(true);
   const [activeSnippetIdx, setActiveSnippetIdx] = useState(0);
 
   useEffect(() => {
-    setShowCode(false);
+    setShowCode(true);
     setActiveSnippetIdx(0);
   }, [agentId]);
 
