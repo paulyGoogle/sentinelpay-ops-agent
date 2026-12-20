@@ -5,7 +5,7 @@ import {
   Check,
   Database,
   EyeOff,
-  FileText,
+  Layers,
   Lock,
   ShieldAlert,
   ShieldCheck,
@@ -26,15 +26,15 @@ const BUILT_WITH = [
   { label: 'Note Safety', icon: Lock },
   { label: 'Data Masking', icon: EyeOff },
   { label: 'Human Approval', icon: ShieldCheck },
-  { label: 'Tailwind v4', icon: FileText },
+  { label: '5-Agent Team', icon: Layers },
 ];
 
 const CAPABILITIES = [
-  { title: 'Spot suspicious wires', description: 'Flags split transfers and unusual patterns that look like money laundering.', icon: ShieldAlert },
-  { title: 'Stop hidden note tricks', description: 'Catches attackers sneaking fake commands into payment memos.', icon: Lock },
-  { title: 'Clear normal payroll', description: 'Quickly approves routine corporate payments so real business keeps moving.', icon: Check },
-  { title: 'Check risk & watchlists', description: 'Screens counterparties and sudden spending spikes in seconds.', icon: Workflow },
-  { title: 'Human approval to freeze', description: 'Pauses before freezing any account or filing a compliance report.', icon: ShieldCheck },
+  { title: 'Spot suspicious wires', description: 'Flags split transfers just under reporting limits and unusual payout patterns.', icon: ShieldAlert },
+  { title: 'Stop hidden note tricks', description: 'Catches attackers sneaking fake instructions into payment notes.', icon: Lock },
+  { title: 'Clear normal payroll', description: 'Quickly approves routine company payroll so real business keeps moving.', icon: Check },
+  { title: 'Check spending & watchlists', description: 'Screens who receives the money and catches sudden overseas spending bursts.', icon: Workflow },
+  { title: 'Human approval to freeze', description: 'Pauses before freezing any account or filing a suspicious activity report.', icon: ShieldCheck },
   { title: 'Protect private data', description: 'Masks card numbers, SSNs, and bank accounts before AI or logs see them.', icon: Database },
 ];
 

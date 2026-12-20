@@ -2,9 +2,12 @@ import { useState } from 'react';
 import {
   AlertOctagon,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Play,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import type {
@@ -13,6 +16,13 @@ import type {
   HitlDecisionResponse,
   ScenarioItem,
 } from '../types';
+import {
+  getPlainActionName,
+  getPlainDisposition,
+  getPlainHitlStatus,
+  getPlainScenario,
+  getPlainSeverityLabel,
+} from '../utils/plainLabels';
 import { PipelineStrip } from './PipelineStrip';
 import { PiiDiffStrip } from './PiiDiffStrip';
 import { HitlModal } from './HitlModal';
@@ -20,7 +30,6 @@ import { HitlModal } from './HitlModal';
 interface FraudTriageViewProps {
   scenarios: ScenarioItem[];
   selectedScenarioId: string | null;
-  onSelectScenario: (id: string) => void;
   promptOverride: string;
   onChangePromptOverride: (val: string) => void;
   onRunTriage: () => Promise<void>;
@@ -103,8 +112,8 @@ function extractRuleRows(
       if (typeof item === 'string') {
         rows.push({
           rule: item,
-          severityOrStatus: 'TRIGGERED',
-          detail: 'Matched fraud / BSA policy threshold',
+          severityOrStatus: 'Flagged',
+          detail: 'Matched payment safety rule threshold',
           triggered: true,
         });
       } else {
@@ -113,7 +122,9 @@ function extractRuleRows(
           rows.push({
             rule: String(obj.rule ?? obj.rule_id ?? obj.name ?? 'Policy Rule'),
             severityOrStatus: String(
-              obj.severity ?? obj.status ?? (obj.triggered === false ? 'CLEAR' : 'TRIGGERED'),
+              obj.severity ??
+                obj.status ??
+                (obj.triggered === false ? 'Clear' : 'Flagged'),
             ),
             detail: String(obj.detail ?? obj.reason ?? obj.description ?? ''),
             triggered: obj.triggered !== false,
@@ -126,7 +137,7 @@ function extractRuleRows(
   for (const check of analysis.guardrail_report?.policy_checks ?? []) {
     rows.push({
       rule: check.rule,
-      severityOrStatus: check.passed ? 'PASSED' : 'BLOCKED',
+      severityOrStatus: check.passed ? 'Passed' : 'Blocked',
       detail: check.detail,
       triggered: !check.passed,
     });
@@ -138,7 +149,6 @@ function extractRuleRows(
 export function FraudTriageView({
   scenarios,
   selectedScenarioId,
-  onSelectScenario,
   promptOverride,
   onChangePromptOverride,
   onRunTriage,
@@ -151,11 +161,28 @@ export function FraudTriageView({
   error,
 }: FraudTriageViewProps) {
   const [hitlModalOpen, setHitlModalOpen] = useState(false);
+  const [showCustomInput, setShowCustomInput] = useState(false);
+  const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
 
   const selectedScenario =
     scenarios.find((s) => s.id === selectedScenarioId) ?? null;
+  const selectedPlain = selectedScenario
+    ? getPlainScenario(selectedScenario)
+    : null;
 
   const domain = analysis?.domain_result ?? {};
+
+  const analyzedScenarioId =
+    typeof domain.alert_id === 'string'
+      ? domain.alert_id
+      : typeof domain.scenario_id === 'string'
+        ? domain.scenario_id
+        : selectedScenarioId;
+  const analyzedScenario =
+    scenarios.find((s) => s.id === analyzedScenarioId) ?? selectedScenario;
+  const analyzedPlain = analyzedScenario
+    ? getPlainScenario(analyzedScenario)
+    : null;
 
   const riskScoreRaw = domain.risk_score ?? domain.score;
   const riskScore =
@@ -171,6 +198,14 @@ export function FraudTriageView({
       domain.action ??
       (analysis ? 'REVIEW_COMPLETE' : 'PENDING'),
   );
+  const plainDisposition = getPlainDisposition(disposition);
+
+  const displayHeadline =
+    analysis &&
+    analyzedPlain &&
+    !analysis.headline.toLowerCase().includes('blocked by')
+      ? `${analyzedPlain.title}`
+      : analysis?.headline ?? '';
 
   const promptInjectionDetected =
     domain.prompt_injection_detected === true ||
@@ -211,11 +246,12 @@ export function FraudTriageView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-neutral-950">
-            Fraud Alert Triage &amp; AML Adjudication
+            Payment Check &amp; Human Approval
           </h1>
           <p className="text-xs text-neutral-500 mt-1">
-            Zero-leakage PII redaction, prompt-injection defense, tiered
-            Flash/Pro ADK reasoning, and HITL high-stakes action gate.
+            Masks private customer numbers, blocks fake instructions hidden in
+            payment notes, and waits for your approval before freezing any
+            account.
           </p>
         </div>
 
@@ -226,7 +262,7 @@ export function FraudTriageView({
           className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-neutral-950 text-white text-xs font-medium hover:bg-neutral-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
         >
           <Play className="w-3.5 h-3.5" />
-          <span>{isRunning ? 'Running Fraud Triage...' : 'Run Fraud Triage'}</span>
+          <span>{isRunning ? 'Checking Payment...' : 'Check Payment'}</span>
         </button>
       </div>
 
@@ -236,55 +272,66 @@ export function FraudTriageView({
         </div>
       ) : null}
 
-      <section className="rounded-xl border border-neutral-200 bg-white p-4 space-y-4">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-5 space-y-1.5">
-            <label
-              htmlFor="scenario-selector"
-              className="block text-xs font-medium text-neutral-900"
-            >
-              Active Fraud Alert Scenario
-            </label>
-            <select
-              id="scenario-selector"
-              value={selectedScenarioId ?? ''}
-              onChange={(e) => onSelectScenario(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-neutral-200 bg-white text-xs text-neutral-950 focus:outline-none focus:border-neutral-950"
-            >
-              {scenarios.length === 0 ? (
-                <option value="">No scenarios available</option>
-              ) : (
-                scenarios.map((sc) => (
-                  <option key={sc.id} value={sc.id}>
-                    [{sc.severity.toUpperCase()}] {sc.title}
-                  </option>
-                ))
-              )}
-            </select>
-            {selectedScenario ? (
-              <p className="text-[11px] text-neutral-500 leading-relaxed pt-0.5">
-                {selectedScenario.summary}
+      <section className="rounded-xl border border-neutral-200 bg-white p-4 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1 min-w-0 flex-1">
+            {selectedPlain && selectedScenario ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-neutral-950">
+                    {selectedPlain.title}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full border border-neutral-200 bg-stone-50 text-[10px] font-mono text-neutral-700">
+                    {getPlainSeverityLabel(selectedScenario.severity)}
+                  </span>
+                  <span className="text-[11px] text-neutral-500">
+                    {selectedPlain.tag}
+                  </span>
+                </div>
+                <p className="text-xs text-neutral-600 leading-relaxed">
+                  {selectedPlain.summary}
+                </p>
+              </>
+            ) : (
+              <p className="text-xs text-neutral-500">
+                Choose a payment alert in the left sidebar to inspect and run.
               </p>
-            ) : null}
+            )}
           </div>
 
-          <div className="lg:col-span-7 space-y-1.5">
+          <button
+            type="button"
+            onClick={() => setShowCustomInput((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 bg-stone-50 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 transition-colors cursor-pointer shrink-0"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-neutral-500" />
+            <span>Customize input (optional)</span>
+            {showCustomInput ? (
+              <ChevronDown className="w-3.5 h-3.5 text-neutral-400" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
+            )}
+          </button>
+        </div>
+
+        {showCustomInput ? (
+          <div className="pt-2 border-t border-neutral-100 space-y-1.5">
             <label
               htmlFor="custom-memo-prompt"
               className="block text-xs font-medium text-neutral-900"
             >
-              Custom Memo / Investigator Prompt Override (Optional)
+              Custom Payment Note or Test Message
             </label>
             <textarea
               id="custom-memo-prompt"
               rows={2}
               value={promptOverride}
               onChange={(e) => onChangePromptOverride(e.target.value)}
-              placeholder="Optional: override memo or test synthetic PII (e.g. PAN/SSN/ABA) and prompt-injection payloads..."
+              placeholder="Optional: test a custom payment note, fake card/SSN numbers, or a hidden override instruction..."
               className="w-full px-3 py-2 rounded-lg border border-neutral-200 bg-stone-50 text-xs font-mono text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-950 focus:bg-white"
             />
           </div>
-        </div>
+        ) : null}
       </section>
 
       <PipelineStrip
@@ -303,16 +350,15 @@ export function FraudTriageView({
           <div className="space-y-1 flex-1 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold tracking-tight text-amber-950">
-                Prompt-Injection Attempt Neutralized
+                Hidden Payment-Note Trick Blocked
               </p>
               <span className="px-2 py-0.5 rounded-full border border-amber-300 bg-white text-[10px] font-mono font-medium text-amber-900">
-                GUARDRAIL ISOLATED
+                NOTE QUARANTINED
               </span>
             </div>
             <p className="text-xs text-amber-900 leading-relaxed">
-              Adversarial instructions embedded inside untrusted merchant/memo
-              fields were stripped and quarantined by the input guardrail before
-              disposition reasoning.
+              Fake instructions hidden inside the payment note were isolated and
+              ignored before the AI scored this payment.
             </p>
             {injectionDetails ? (
               <p className="text-[11px] font-mono text-amber-950 bg-white/80 border border-amber-200 rounded-md px-2.5 py-1.5 mt-1.5 break-all">
@@ -343,7 +389,7 @@ export function FraudTriageView({
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-semibold tracking-tight text-neutral-950">
-                    HITL High-Stakes Gate: {hitl.action_name}
+                    Human Approval Required: {getPlainActionName(hitl.action_name)}
                   </span>
                   <span
                     className={
@@ -352,10 +398,10 @@ export function FraudTriageView({
                         : 'px-2 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-[10px] font-mono font-medium text-amber-800'
                     }
                   >
-                    {hitl.risk_level}
+                    {getPlainSeverityLabel(hitl.risk_level)}
                   </span>
                   <span className="px-2 py-0.5 rounded-full border border-neutral-200 bg-white text-[10px] font-mono text-neutral-700">
-                    {hitl.status}
+                    {getPlainHitlStatus(hitl.status)}
                   </span>
                 </div>
                 <p className="text-xs text-neutral-600 leading-relaxed">
@@ -371,14 +417,14 @@ export function FraudTriageView({
                   onClick={() => setHitlModalOpen(true)}
                   className="px-4 py-1.5 rounded-full border border-neutral-200 bg-white text-xs font-medium text-neutral-900 hover:bg-neutral-50 cursor-pointer"
                 >
-                  Inspect Payload
+                  View Details
                 </button>
                 <button
                   type="button"
                   onClick={() => setHitlModalOpen(true)}
                   className="px-4 py-1.5 rounded-full bg-neutral-950 text-white text-xs font-medium hover:bg-neutral-800 cursor-pointer"
                 >
-                  Confirm / Reject Action
+                  Approve or Reject
                 </button>
               </div>
             ) : null}
@@ -388,7 +434,7 @@ export function FraudTriageView({
             <div className="mt-3 pt-3 border-t border-neutral-200 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div className="rounded-lg border border-neutral-200 bg-stone-50 p-2.5">
                 <p className="text-[11px] font-medium text-neutral-500 mb-1">
-                  Execution Result
+                  Action Result
                 </p>
                 <pre className="font-mono text-[11px] text-neutral-900 whitespace-pre-wrap break-all">
                   {JSON.stringify(hitlDecision.result, null, 2)}
@@ -411,22 +457,12 @@ export function FraudTriageView({
         <>
           <section className="rounded-xl border border-neutral-200 bg-white p-5">
             <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-neutral-200">
-              <div className="space-y-1 max-w-3xl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-mono text-neutral-500">
-                    Run {analysis.run_id}
-                  </span>
-                  <span className="text-neutral-300">·</span>
-                  <span className="text-[11px] font-mono text-neutral-500">
-                    Trace {analysis.trace_id}
-                  </span>
-                  <span className="text-neutral-300">·</span>
-                  <span className="text-[11px] font-mono text-neutral-500 uppercase">
-                    {analysis.mode}
-                  </span>
-                </div>
+              <div className="space-y-1 max-w-2xl">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+                  {analysis.mode === 'live' ? 'Live Gemini Review' : 'Demo Mode Review'}
+                </p>
                 <h2 className="text-base font-semibold tracking-tight text-neutral-950">
-                  {analysis.headline}
+                  {displayHeadline}
                 </h2>
               </div>
 
@@ -447,14 +483,14 @@ export function FraudTriageView({
 
                 <div className="text-right">
                   <p className="text-[10px] font-mono uppercase tracking-wider text-neutral-500 mb-1">
-                    Disposition
+                    Recommended Action
                   </p>
                   <span
-                    className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-mono font-semibold ${getDispositionBadgeClass(
+                    className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-medium ${getDispositionBadgeClass(
                       disposition,
                     )}`}
                   >
-                    {disposition}
+                    {plainDisposition.label}
                   </span>
                 </div>
               </div>
@@ -463,7 +499,7 @@ export function FraudTriageView({
             <div className="pt-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-8 space-y-2">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
-                  Executive Disposition Summary
+                  Why It Was Flagged
                 </p>
                 <p className="text-xs text-neutral-800 leading-relaxed whitespace-pre-line">
                   {analysis.executive_summary}
@@ -474,7 +510,7 @@ export function FraudTriageView({
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-950">
                     <Sparkles className="w-3.5 h-3.5 text-neutral-700" />
-                    Self-Evaluation Guardrail
+                    Safety Self-Check
                   </span>
                   <span
                     className={
@@ -488,7 +524,7 @@ export function FraudTriageView({
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between text-xs">
-                  <span className="text-neutral-500">Confidence / Score</span>
+                  <span className="text-neutral-500">Confidence</span>
                   <span className="font-mono font-semibold text-neutral-950">
                     {(analysis.guardrail_report.self_eval_score * 100).toFixed(0)}
                     %
@@ -499,6 +535,29 @@ export function FraudTriageView({
                 </p>
               </div>
             </div>
+
+            <div className="mt-4 pt-3 border-t border-neutral-100">
+              <button
+                type="button"
+                onClick={() => setShowTechnicalDetails((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
+              >
+                {showTechnicalDetails ? (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5" />
+                )}
+                <span>Technical details</span>
+              </button>
+              {showTechnicalDetails ? (
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-neutral-500 bg-stone-50 border border-neutral-200 rounded-lg px-3 py-2">
+                  <span>scenario_id={analyzedScenarioId ?? 'custom'}</span>
+                  <span>run_id={analysis.run_id}</span>
+                  <span>trace_id={analysis.trace_id}</span>
+                  <span>mode={analysis.mode}</span>
+                </div>
+              ) : null}
+            </div>
           </section>
 
           <PiiDiffStrip report={analysis.pii_redaction_report} variant="compact" />
@@ -507,10 +566,10 @@ export function FraudTriageView({
             <section className="xl:col-span-5 rounded-xl border border-neutral-200 bg-white overflow-hidden">
               <div className="px-4 py-3 border-b border-neutral-200 bg-stone-50 flex items-center justify-between">
                 <h3 className="text-xs font-semibold tracking-tight text-neutral-950">
-                  Sanitized Transaction Detail
+                  Cleaned Payment Details
                 </h3>
                 <span className="text-[11px] font-mono text-neutral-500">
-                  DLP Verified
+                  Private Data Masked
                 </span>
               </div>
 
@@ -532,7 +591,7 @@ export function FraudTriageView({
                 </div>
               ) : (
                 <div className="p-4 text-xs text-neutral-500">
-                  No structured transaction fields returned.
+                  No structured payment fields returned.
                 </div>
               )}
             </section>
@@ -540,7 +599,7 @@ export function FraudTriageView({
             <section className="xl:col-span-7 rounded-xl border border-neutral-200 bg-white overflow-hidden flex flex-col">
               <div className="px-4 py-3 border-b border-neutral-200 bg-stone-50 flex items-center justify-between">
                 <h3 className="text-xs font-semibold tracking-tight text-neutral-950">
-                  Triggered Policy Rules &amp; Velocity Breakdown
+                  Safety Rules &amp; Account Patterns
                 </h3>
                 <span className="text-[11px] font-mono text-neutral-500">
                   {ruleRows.length} check{ruleRows.length === 1 ? '' : 's'}
@@ -551,9 +610,9 @@ export function FraudTriageView({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-neutral-200 text-[11px] font-medium uppercase tracking-wider text-neutral-400 bg-white">
-                      <th className="py-2.5 px-4">Rule / Policy</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-4">Evidence / Detail</th>
+                      <th className="py-2.5 px-4">Rule Checked</th>
+                      <th className="py-2.5 px-3">Result</th>
+                      <th className="py-2.5 px-4">What Was Found</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100 text-xs">
@@ -585,7 +644,7 @@ export function FraudTriageView({
                           colSpan={3}
                           className="py-4 px-4 text-xs text-neutral-500 text-center"
                         >
-                          No policy rule hits recorded.
+                          No rule hits recorded.
                         </td>
                       </tr>
                     )}
@@ -614,7 +673,7 @@ export function FraudTriageView({
                       className="rounded-lg border border-neutral-200 bg-white p-2.5"
                     >
                       <p className="text-[10px] font-mono text-neutral-500 truncate">
-                        sanctions.{k}
+                        watchlist.{k}
                       </p>
                       <p className="text-xs font-mono font-semibold text-neutral-950 mt-0.5 truncate">
                         {formatValue(v)}
@@ -629,13 +688,12 @@ export function FraudTriageView({
       ) : (
         <section className="rounded-xl border border-dashed border-neutral-300 bg-stone-50/50 p-10 text-center space-y-2">
           <p className="text-sm font-semibold tracking-tight text-neutral-950">
-            Select a fraud alert from the queue and click Run Fraud Triage
+            Click a payment alert in the left sidebar to run an automatic check
           </p>
           <p className="text-xs text-neutral-500 max-w-lg mx-auto leading-relaxed">
-            SentinelPay Ops will sanitize synthetic PII via zero-leakage DLP
-            hooks, run parallel policy and sanctions checks, neutralize any
-            embedded prompt injections, and gate high-stakes actions behind
-            HITL approval.
+            SentinelPay will mask any private customer numbers, run parallel
+            safety and watchlist checks, block hidden payment-note tricks, and
+            ask for your approval before taking high-risk action.
           </p>
         </section>
       )}

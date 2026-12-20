@@ -29,15 +29,15 @@ export function PiiDiffStrip({
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
           <span className="text-xs font-semibold tracking-tight text-neutral-950">
-            Zero-Leakage PII Redaction Diff
+            Private Data Masking Proof
           </span>
           <span className="px-2 py-0.5 rounded-full border border-neutral-200 bg-white text-[11px] font-mono text-neutral-700">
-            {report.redactions_count} redacted
+            {report.redactions_count} masked
           </span>
         </div>
 
         <span className="text-[11px] font-mono text-neutral-500">
-          Hook: {report.dlp_hook_mode || 'before_model + before_tool'}
+          Masked before AI &amp; logs
         </span>
       </div>
 
@@ -73,7 +73,7 @@ export function PiiDiffStrip({
           <div className="rounded-lg border border-neutral-200 bg-stone-50 p-3">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
-                Ingress Sample (Masked Before DLP)
+                Incoming Sample (Masked View)
               </span>
               <span className="text-[10px] font-mono text-neutral-400">
                 RAW NEVER LOGGED
@@ -86,17 +86,17 @@ export function PiiDiffStrip({
                   : 'font-mono text-xs text-neutral-800 whitespace-pre-wrap break-all leading-relaxed max-h-28 overflow-y-auto'
               }
             >
-              {report.sample_before_masked || 'No PII-bearing snippet detected.'}
+              {report.sample_before_masked || 'No private numbers detected.'}
             </pre>
           </div>
 
           <div className="rounded-lg border border-neutral-200 bg-white p-3">
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
-                Redacted Output (Sent to Gemini &amp; OTel)
+                Masked Output (Safe for AI &amp; Logs)
               </span>
               <span className="text-[10px] font-mono text-emerald-700">
-                DLP SANITIZED
+                PRIVATE DATA MASKED
               </span>
             </div>
             <pre
@@ -106,7 +106,7 @@ export function PiiDiffStrip({
                   : 'font-mono text-xs text-neutral-950 whitespace-pre-wrap break-all leading-relaxed max-h-28 overflow-y-auto'
               }
             >
-              {report.sample_after_redacted || 'No redactions required.'}
+              {report.sample_after_redacted || 'No masking required.'}
             </pre>
           </div>
         </div>

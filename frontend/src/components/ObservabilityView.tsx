@@ -139,11 +139,11 @@ export function ObservabilityView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-neutral-950">
-            Observability &amp; Zero-Leakage PII Audit
+            Agent Activity &amp; Privacy
           </h1>
           <p className="text-xs text-neutral-500 mt-1">
-            OpenTelemetry span waterfall, before/after DLP redaction proof, and
-            before_tool / after_tool Intent-vs-Outcome audit log.
+            Step-by-step timeline of what each AI agent checked, proof that
+            private numbers were masked, and a log of every tool call.
           </p>
         </div>
 
@@ -162,7 +162,7 @@ export function ObservabilityView({
             <RefreshCw
               className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`}
             />
-            <span>Refresh Traces</span>
+            <span>Refresh Activity</span>
           </button>
         </div>
       </div>
@@ -171,7 +171,7 @@ export function ObservabilityView({
         <PiiDiffStrip report={piiReport} variant="full" />
       ) : (
         <div className="rounded-xl border border-neutral-200 bg-stone-50 p-5 text-xs text-neutral-500">
-          Run a fraud triage scenario to inspect live DLP PII redaction diffs.
+          Run a Payment Check to inspect private data masking and agent activity.
         </div>
       )}
 
@@ -179,22 +179,21 @@ export function ObservabilityView({
         <div className="px-4 py-3 border-b border-neutral-200 bg-stone-50 flex items-center justify-between">
           <div>
             <h2 className="text-xs font-semibold tracking-tight text-neutral-950">
-              OpenTelemetry Trace Waterfall (SVG)
+              Agent Step Timeline
             </h2>
             <p className="text-[11px] text-neutral-500 mt-0.5">
-              Click any span row to inspect redacted span attributes
+              Click any step row to inspect masked details
             </p>
           </div>
           <span className="text-[11px] font-mono text-neutral-600">
-            {rows.length} span{rows.length === 1 ? '' : 's'} · Total{' '}
+            {rows.length} step{rows.length === 1 ? '' : 's'} · Total{' '}
             {Math.round(totalMs)}ms
           </span>
         </div>
 
         {rows.length === 0 ? (
           <div className="p-8 text-center text-xs text-neutral-500">
-            No OpenTelemetry spans recorded yet. Execute a fraud triage run to
-            populate the waterfall.
+            No steps recorded yet. Run a Payment Check to populate the timeline.
           </div>
         ) : (
           <div className="p-4 space-y-4">
@@ -397,11 +396,11 @@ export function ObservabilityView({
         <div className="px-4 py-3 border-b border-neutral-200 bg-stone-50 flex items-center justify-between">
           <div>
             <h2 className="text-xs font-semibold tracking-tight text-neutral-950">
-              Intent-vs-Outcome Tool Audit Log
+              Agent Actions &amp; Results Log
             </h2>
             <p className="text-[11px] text-neutral-500 mt-0.5">
-              Captured by IntentOutcomeObservabilityPlugin with PII-redacted
-              arguments
+              Shows what each agent planned to do vs. what actually happened,
+              with private numbers masked
             </p>
           </div>
           <span className="text-[11px] font-mono text-neutral-500">
@@ -415,10 +414,10 @@ export function ObservabilityView({
             <thead>
               <tr className="border-b border-neutral-200 text-[11px] font-medium uppercase tracking-wider text-neutral-400">
                 <th className="py-2.5 px-4">Agent / Tool</th>
-                <th className="py-2.5 px-4">Recorded Intent (Before Tool)</th>
-                <th className="py-2.5 px-4">Outcome (After Tool)</th>
+                <th className="py-2.5 px-4">Planned Action (Before)</th>
+                <th className="py-2.5 px-4">Result (After)</th>
                 <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-4 text-right">Latency</th>
+                <th className="py-2.5 px-4 text-right">Time</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 text-xs">
@@ -467,7 +466,7 @@ export function ObservabilityView({
                     colSpan={5}
                     className="py-8 px-4 text-center text-xs text-neutral-500"
                   >
-                    No intent-vs-outcome records yet.
+                    No action logs recorded yet.
                   </td>
                 </tr>
               )}

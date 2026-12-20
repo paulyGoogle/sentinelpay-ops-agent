@@ -210,7 +210,7 @@ export function App() {
     }
   };
 
-  const handleTriageScenario = (scenarioId: string) => {
+  const handleSelectScenario = (scenarioId: string) => {
     setSelectedScenarioId(scenarioId);
     setTriageError(null);
     setActiveTab('triage');
@@ -220,7 +220,7 @@ export function App() {
   const handleTriageFirstAlert = () => {
     const targetId = scenarios[0]?.id ?? selectedScenarioId;
     if (targetId) {
-      handleTriageScenario(targetId);
+      handleSelectScenario(targetId);
     } else {
       setActiveTab('triage');
     }
@@ -307,10 +307,7 @@ export function App() {
             onSelectTab={handleSelectTab}
             scenarios={scenarios}
             selectedScenarioId={selectedScenarioId}
-            onSelectScenario={(id) => {
-              setSelectedScenarioId(id);
-              setTriageError(null);
-            }}
+            onSelectScenario={handleSelectScenario}
             scenariosLoading={scenariosLoading}
             mode={runtimeStatus.mode}
             fastModel={runtimeStatus.fast_model}
@@ -335,85 +332,85 @@ export function App() {
             />
 
             <main className="flex-1 bg-white overflow-y-auto">
-              <div className="max-w-6xl mx-auto p-6 space-y-5">
-                {activeTab === 'home' ? (
-                  <DashboardHomeView
-                    mode={runtimeStatus.mode}
-                    scenarios={scenarios}
-                    scenariosLoading={scenariosLoading}
-                    analysis={analysis}
-                    hitlDecision={hitlDecision}
-                    onTriageScenario={handleTriageScenario}
-                    onTriageFirstAlert={handleTriageFirstAlert}
-                    onSelectTab={handleSelectTab}
-                  />
-                ) : activeTab === 'triage' ? (
-                  <>
-                    <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
-                      <span className="font-semibold text-zinc-900">
-                        Fraud Triage:
-                      </span>{' '}
-                      Check a flagged payment, see why it looks risky, and
-                      approve or reject any account freeze before it happens.
-                    </div>
-                    <FraudTriageView
+              {activeTab === 'documentation' ? (
+                <DocumentationView />
+              ) : (
+                <div className="max-w-6xl mx-auto p-6 space-y-5">
+                  {activeTab === 'home' ? (
+                    <DashboardHomeView
+                      mode={runtimeStatus.mode}
                       scenarios={scenarios}
-                      selectedScenarioId={selectedScenarioId}
-                      onSelectScenario={(id) => {
-                        setSelectedScenarioId(id);
-                        setTriageError(null);
-                      }}
-                      promptOverride={promptOverride}
-                      onChangePromptOverride={setPromptOverride}
-                      onRunTriage={() => handleRunTriage()}
-                      isRunning={isRunning}
+                      scenariosLoading={scenariosLoading}
                       analysis={analysis}
                       hitlDecision={hitlDecision}
-                      onSubmitHitlDecision={handleSubmitHitlDecision}
-                      fastModel={runtimeStatus.fast_model}
-                      proModel={runtimeStatus.pro_model}
-                      error={triageError}
+                      onTriageScenario={handleSelectScenario}
+                      onTriageFirstAlert={handleTriageFirstAlert}
+                      onSelectTab={handleSelectTab}
                     />
-                  </>
-                ) : activeTab === 'observability' ? (
-                  <>
-                    <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
-                      <span className="font-semibold text-zinc-900">
-                        Observability &amp; PII:
-                      </span>{' '}
-                      See every step the AI took, how long each step lasted, and
-                      proof that private customer numbers were masked.
-                    </div>
-                    <ObservabilityView
-                      traceId={analysis?.trace_id ?? null}
-                      piiReport={analysis?.pii_redaction_report ?? null}
-                      spans={analysis?.spans ?? []}
-                      intentOutcomeLogs={analysis?.intent_outcome_logs ?? []}
-                      onRefreshTraces={handleRefreshTraces}
-                      refreshing={tracesRefreshing}
-                    />
-                  </>
-                ) : activeTab === 'memory' ? (
-                  <>
-                    <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
-                      <span className="font-semibold text-zinc-900">
-                        Memory &amp; Compaction:
-                      </span>{' '}
-                      Search past fraud cases and review short summaries of
-                      earlier checks saved for this session.
-                    </div>
-                    <MemoryView
-                      sessionId={sessionId}
-                      memory={memory}
-                      loading={memoryLoading}
-                      error={memoryError}
-                      onRefresh={loadMemory}
-                    />
-                  </>
-                ) : (
-                  <DocumentationView />
-                )}
-              </div>
+                  ) : activeTab === 'triage' ? (
+                    <>
+                      <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
+                        <span className="font-semibold text-zinc-900">
+                          Payment Check:
+                        </span>{' '}
+                        See how the 5 AI agents check a flagged payment, review
+                        why it looks risky, and approve or reject any account
+                        freeze.
+                      </div>
+                      <FraudTriageView
+                        scenarios={scenarios}
+                        selectedScenarioId={selectedScenarioId}
+                        promptOverride={promptOverride}
+                        onChangePromptOverride={setPromptOverride}
+                        onRunTriage={() => handleRunTriage()}
+                        isRunning={isRunning}
+                        analysis={analysis}
+                        hitlDecision={hitlDecision}
+                        onSubmitHitlDecision={handleSubmitHitlDecision}
+                        fastModel={runtimeStatus.fast_model}
+                        proModel={runtimeStatus.pro_model}
+                        error={triageError}
+                      />
+                    </>
+                  ) : activeTab === 'observability' ? (
+                    <>
+                      <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
+                        <span className="font-semibold text-zinc-900">
+                          Agent Activity &amp; Privacy:
+                        </span>{' '}
+                        See every step the AI agents took, how long each step
+                        lasted, and proof that private customer numbers were
+                        masked.
+                      </div>
+                      <ObservabilityView
+                        traceId={analysis?.trace_id ?? null}
+                        piiReport={analysis?.pii_redaction_report ?? null}
+                        spans={analysis?.spans ?? []}
+                        intentOutcomeLogs={analysis?.intent_outcome_logs ?? []}
+                        onRefreshTraces={handleRefreshTraces}
+                        refreshing={tracesRefreshing}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
+                        <span className="font-semibold text-zinc-900">
+                          Past Cases &amp; Memory:
+                        </span>{' '}
+                        Search past fraud cases and review short summaries of
+                        earlier checks saved for this session.
+                      </div>
+                      <MemoryView
+                        sessionId={sessionId}
+                        memory={memory}
+                        loading={memoryLoading}
+                        error={memoryError}
+                        onRefresh={loadMemory}
+                      />
+                    </>
+                  )}
+                </div>
+              )}
             </main>
           </div>
         </div>

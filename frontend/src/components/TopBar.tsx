@@ -14,11 +14,11 @@ function getBreadcrumbLabel(activeTab: ActiveTab): string {
     case 'home':
       return 'Home';
     case 'triage':
-      return 'Fraud Triage';
+      return 'Payment Check';
     case 'observability':
-      return 'Observability & PII';
+      return 'Agent Activity & Privacy';
     case 'memory':
-      return 'Memory & Compaction';
+      return 'Past Cases & Memory';
     case 'documentation':
       return 'Documentation';
     case 'onepager':
@@ -37,7 +37,7 @@ export function TopBar({
   const inDashboard = activeTab !== 'onepager';
 
   return (
-    <header className="h-14 border-b border-zinc-200 bg-white px-5 flex items-center justify-between gap-4 shrink-0">
+    <header className="sticky top-0 z-30 h-14 border-b border-zinc-200 bg-white/95 px-5 backdrop-blur flex items-center justify-between gap-4 shrink-0">
       <div className="flex items-center gap-2.5 min-w-0 text-xs">
         <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
         <span className="text-zinc-400">Workspace</span>
@@ -54,7 +54,7 @@ export function TopBar({
             onClick={() => onSelectTab('onepager')}
             className={
               !inDashboard
-                ? 'px-3 py-1 rounded-full bg-white text-zinc-950 shadow-2xs text-xs font-medium cursor-pointer'
+                ? 'px-3 py-1 rounded-full bg-white text-zinc-950 shadow-2xs text-xs font-semibold cursor-pointer'
                 : 'px-3 py-1 rounded-full text-zinc-600 hover:text-zinc-950 text-xs font-medium cursor-pointer transition-colors'
             }
           >
@@ -69,7 +69,7 @@ export function TopBar({
             }}
             className={
               inDashboard
-                ? 'px-3 py-1 rounded-full bg-white text-zinc-950 shadow-2xs text-xs font-medium cursor-pointer'
+                ? 'px-3 py-1 rounded-full bg-white text-zinc-950 shadow-2xs text-xs font-semibold cursor-pointer'
                 : 'px-3 py-1 rounded-full text-zinc-600 hover:text-zinc-950 text-xs font-medium cursor-pointer transition-colors'
             }
           >
@@ -85,7 +85,7 @@ export function TopBar({
         >
           <Play className="w-3 h-3 fill-current" />
           <span>
-            {isRunning ? 'Running...' : hasAnalysis ? 'New Triage' : 'Run Triage'}
+            {isRunning ? 'Checking...' : hasAnalysis ? 'New Check' : 'Check Payment'}
           </span>
         </button>
       </div>

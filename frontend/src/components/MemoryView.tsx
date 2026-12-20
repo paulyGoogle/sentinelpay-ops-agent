@@ -43,11 +43,11 @@ export function MemoryView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-neutral-950">
-            Session Memory &amp; Sliding-Window Compaction
+            Past Cases &amp; Memory
           </h1>
           <p className="text-xs text-neutral-500 mt-1">
-            SQLite-backed ADK session compaction summaries, async memory
-            consolidation jobs, and FTS5 long-term fact retrieval.
+            Short summaries of earlier checks in this session and searchable
+            past fraud case notes.
           </p>
         </div>
 
@@ -78,25 +78,25 @@ export function MemoryView({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-neutral-200 bg-white p-4">
           <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
-            Turn Counter
+            Checks Run
           </p>
           <p className="text-2xl font-semibold font-mono text-neutral-950 mt-1">
             {memory?.turn_count ?? 0}
           </p>
           <p className="text-[11px] text-neutral-500 mt-1">
-            Compaction interval: every {memory?.compaction_interval ?? 4} turns
+            Summarizes every {memory?.compaction_interval ?? 4} checks
           </p>
         </div>
 
         <div className="rounded-xl border border-neutral-200 bg-white p-4">
           <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
-            Compaction Summaries
+            Session Summaries
           </p>
           <p className="text-2xl font-semibold font-mono text-neutral-950 mt-1">
             {memory?.compaction_summaries.length ?? 0}
           </p>
           <p className="text-[11px] text-neutral-500 mt-1">
-            Threshold:{' '}
+            Limit:{' '}
             {(memory?.compaction_token_threshold ?? 12000).toLocaleString()}{' '}
             tokens
           </p>
@@ -104,19 +104,19 @@ export function MemoryView({
 
         <div className="rounded-xl border border-neutral-200 bg-white p-4">
           <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
-            Long-Term FTS5 Facts
+            Saved Case Notes
           </p>
           <p className="text-2xl font-semibold font-mono text-neutral-950 mt-1">
             {memory?.memories.length ?? 0}
           </p>
           <p className="text-[11px] text-neutral-500 mt-1">
-            Redacted SQLite FTS5 index
+            Masked searchable database
           </p>
         </div>
 
         <div className="rounded-xl border border-neutral-200 bg-white p-4">
           <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
-            Async Consolidation Jobs
+            Background Updates
           </p>
           <p className="text-2xl font-semibold font-mono text-neutral-950 mt-1">
             {memory?.consolidation_jobs_count ?? 0}
@@ -124,7 +124,7 @@ export function MemoryView({
           <p className="text-[11px] text-neutral-500 mt-1 truncate">
             {memory?.last_consolidated_at
               ? `Last: ${memory.last_consolidated_at}`
-              : 'Background worker active'}
+              : 'Automatic saving active'}
           </p>
         </div>
       </div>
@@ -133,10 +133,10 @@ export function MemoryView({
         <section className="lg:col-span-5 rounded-xl border border-neutral-200 bg-white overflow-hidden">
           <div className="px-4 py-3 border-b border-neutral-200 bg-stone-50 flex items-center justify-between">
             <h2 className="text-xs font-semibold tracking-tight text-neutral-950">
-              Sliding-Window Compaction Summaries
+              Session Summaries
             </h2>
             <span className="text-[11px] font-mono text-neutral-500">
-              EventsCompactionConfig
+              Rolling History
             </span>
           </div>
 
@@ -150,8 +150,8 @@ export function MemoryView({
                   <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-neutral-500">
                     <span>
                       {item.turn_range
-                        ? `Turns ${item.turn_range}`
-                        : `Window #${idx + 1}`}
+                        ? `Checks ${item.turn_range}`
+                        : `Summary #${idx + 1}`}
                     </span>
                     {item.token_savings !== undefined ? (
                       <span className="text-emerald-700">
@@ -166,8 +166,8 @@ export function MemoryView({
               ))
             ) : (
               <div className="py-8 text-center text-xs text-neutral-500">
-                No compaction summaries generated yet. Compaction triggers
-                automatically as session turns accumulate.
+                No session summaries yet. Summaries appear automatically as more
+                payments are checked.
               </div>
             )}
           </div>
@@ -178,7 +178,7 @@ export function MemoryView({
             <div className="flex items-center gap-2">
               <Database className="w-4 h-4 text-neutral-700" />
               <h2 className="text-xs font-semibold tracking-tight text-neutral-950">
-                Long-Term FTS5 Memory Search
+                Search Past Case Notes
               </h2>
             </div>
 
@@ -189,7 +189,7 @@ export function MemoryView({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search FTS5 memories..."
+                  placeholder="Search past cases..."
                   className="pl-8 pr-3 py-1.5 rounded-full border border-neutral-200 bg-white text-xs text-neutral-950 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-950"
                 />
               </div>
@@ -245,7 +245,7 @@ export function MemoryView({
               ))
             ) : (
               <div className="p-8 text-center text-xs text-neutral-500">
-                No long-term FTS5 memory entries match the current query.
+                No saved case notes match the current search.
               </div>
             )}
           </div>

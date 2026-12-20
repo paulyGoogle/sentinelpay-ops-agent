@@ -12,6 +12,7 @@ import type {
   RuntimeMode,
   ScenarioItem,
 } from '../types';
+import { getPlainScenario, getPlainSeverityLabel } from '../utils/plainLabels';
 
 interface DashboardHomeViewProps {
   mode: RuntimeMode;
@@ -26,13 +27,16 @@ interface DashboardHomeViewProps {
 
 function getSeverityDotClass(severity: string): string {
   const upper = severity.toUpperCase();
-  if (upper === 'CRITICAL' || upper === 'HIGH') {
-    return 'bg-red-500';
+  if (upper === 'CRITICAL') {
+    return 'bg-rose-500';
   }
-  if (upper === 'MEDIUM' || upper === 'ELEVATED') {
+  if (upper === 'HIGH') {
     return 'bg-amber-500';
   }
-  return 'bg-emerald-500';
+  if (upper === 'LOW' || upper === 'PASS' || upper === 'CLEAR') {
+    return 'bg-emerald-500';
+  }
+  return 'bg-zinc-400';
 }
 
 const WORKSPACE_GUIDE: {
@@ -43,21 +47,21 @@ const WORKSPACE_GUIDE: {
 }[] = [
   {
     id: 'triage',
-    title: 'Fraud Triage',
+    title: 'Payment Check',
     description:
       'Check a flagged payment, see why it looks risky, and approve or reject any account freeze.',
     icon: ShieldAlert,
   },
   {
     id: 'observability',
-    title: 'Observability & PII',
+    title: 'Agent Activity & Privacy',
     description:
-      'See every step the AI took, how long it took, and proof that private numbers were masked.',
+      'See every step the AI agents took, how long it took, and proof that private numbers were masked.',
     icon: Activity,
   },
   {
     id: 'memory',
-    title: 'Memory & Compaction',
+    title: 'Past Cases & Memory',
     description:
       'Search past fraud cases and read short summaries of what the AI learned.',
     icon: Database,
@@ -66,7 +70,7 @@ const WORKSPACE_GUIDE: {
     id: 'documentation',
     title: 'Documentation',
     description:
-      'Read the plain-English overview, architecture guide, and 3-minute demo script.',
+      'Read the plain-English user guide, technical architecture, and walkthrough.',
     icon: BookOpen,
   },
 ];
@@ -82,13 +86,13 @@ export function DashboardHomeView({
   onSelectTab,
 }: DashboardHomeViewProps) {
   const isLive = mode === 'live';
-  const pendingHitlCount =
+  const pendingApprovalCount =
     analysis?.hitl_request &&
     analysis.hitl_request.status === 'PENDING_CONFIRMATION' &&
     !hitlDecision
       ? 1
       : 0;
-  const piiRedactionsCount =
+  const maskedCount =
     analysis?.pii_redaction_report?.redactions_count ?? 0;
 
   return (
@@ -114,8 +118,8 @@ export function DashboardHomeView({
             SentinelPay Ops Command Center
           </h1>
           <p className="text-sm text-zinc-600 leading-relaxed">
-            Pick a flagged payment below to inspect fraud risk, review masked
-            customer data, and approve or reject next steps.
+            Pick a flagged payment below to inspect fraud risk, confirm private
+            customer data is masked, and approve or reject next steps.
           </p>
         </div>
 
@@ -126,7 +130,7 @@ export function DashboardHomeView({
             disabled={scenarios.length === 0}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-950 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer"
           >
-            <span>Triage First Alert</span>
+            <span>Check First Alert</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
           <button
@@ -151,41 +155,41 @@ export function DashboardHomeView({
               {scenariosLoading ? '—' : scenarios.length}
             </p>
             <p className="text-[11px] text-zinc-400">
-              Synthetic rail queues loaded
+              Sample payment alerts loaded
             </p>
           </div>
 
           <div className="p-4 sm:p-5 space-y-1">
-            <p className="text-xs text-zinc-500">Pending HITL</p>
+            <p className="text-xs text-zinc-500">Waiting for Approval</p>
             <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
-              {pendingHitlCount}
+              {pendingApprovalCount}
             </p>
             <p className="text-[11px] text-zinc-400">
-              {pendingHitlCount > 0
-                ? 'Awaiting operator sign-off'
-                : 'No unapproved freezes/SARs'}
+              {pendingApprovalCount > 0
+                ? 'Needs human sign-off'
+                : 'No freezes or reports waiting'}
             </p>
           </div>
 
           <div className="p-4 sm:p-5 space-y-1">
-            <p className="text-xs text-zinc-500">PII Redactions</p>
+            <p className="text-xs text-zinc-500">Private Data Masked</p>
             <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
-              {piiRedactionsCount}
+              {maskedCount}
             </p>
             <p className="text-[11px] text-zinc-400">
               {analysis
-                ? 'Masked before latest model call'
-                : 'Run an alert to inspect diff'}
+                ? 'Hidden before AI saw it'
+                : 'Run an alert to inspect masking'}
             </p>
           </div>
 
           <div className="p-4 sm:p-5 space-y-1">
-            <p className="text-xs text-zinc-500">Eval Scoreboard</p>
+            <p className="text-xs text-zinc-500">Quality Checks</p>
             <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
               10/10
             </p>
             <p className="text-[11px] text-zinc-400">
-              10/10 · 29 Tests · 0 Lint
+              10/10 evals · 29 tests · 0 lint
             </p>
           </div>
         </div>
@@ -198,14 +202,14 @@ export function DashboardHomeView({
         </p>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          {/* Left: Alerts ready to triage */}
+          {/* Left: Alerts ready to review */}
           <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
             <div className="px-5 py-3.5 border-b border-zinc-200 flex items-center justify-between bg-zinc-50/70">
               <h2 className="text-xs font-semibold text-zinc-950">
-                Alerts ready to triage
+                Alerts ready to review
               </h2>
               <span className="text-[11px] font-mono text-zinc-500">
-                Click to run
+                Click to check
               </span>
             </div>
 
@@ -217,41 +221,44 @@ export function DashboardHomeView({
               </div>
             ) : scenarios.length === 0 ? (
               <div className="p-6 text-xs text-zinc-500">
-                No scenarios loaded from the backend API yet.
+                No alerts loaded from the backend API yet.
               </div>
             ) : (
               <div className="divide-y divide-zinc-200">
-                {scenarios.map((scenario) => (
-                  <button
-                    key={scenario.id}
-                    type="button"
-                    onClick={() => onTriageScenario(scenario.id)}
-                    className="w-full text-left px-5 py-3.5 hover:bg-zinc-50 transition-colors flex items-center justify-between gap-4 cursor-pointer"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${getSeverityDotClass(
-                            scenario.severity,
-                          )}`}
-                        />
-                        <span className="text-xs font-semibold text-zinc-950 truncate">
-                          {scenario.title}
-                        </span>
-                        <span className="text-[10px] font-mono text-zinc-500 uppercase shrink-0">
-                          {scenario.severity}
-                        </span>
+                {scenarios.map((scenario) => {
+                  const plain = getPlainScenario(scenario);
+                  return (
+                    <button
+                      key={scenario.id}
+                      type="button"
+                      onClick={() => onTriageScenario(scenario.id)}
+                      className="w-full text-left px-5 py-3.5 hover:bg-zinc-50 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${getSeverityDotClass(
+                              scenario.severity,
+                            )}`}
+                          />
+                          <span className="text-xs font-semibold text-zinc-950">
+                            {plain.title}
+                          </span>
+                          <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                            {getPlainSeverityLabel(scenario.severity)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-zinc-500 leading-relaxed pl-4">
+                          {plain.summary}
+                        </p>
                       </div>
-                      <p className="text-xs text-zinc-500 line-clamp-1 pl-4">
-                        {scenario.summary}
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-900 shrink-0">
-                      <span>Triage</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-zinc-500" />
-                    </span>
-                  </button>
-                ))}
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-900 shrink-0">
+                        <span>Check</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-zinc-500" />
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>

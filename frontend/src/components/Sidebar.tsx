@@ -2,12 +2,12 @@ import {
   Activity,
   BookOpen,
   Database,
-  FileText,
   Home,
   KeyRound,
   ShieldAlert,
 } from 'lucide-react';
 import type { ActiveTab, RuntimeMode, ScenarioItem } from '../types';
+import { getPlainScenario } from '../utils/plainLabels';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -24,48 +24,18 @@ interface SidebarProps {
   onOpenModelsModal: () => void;
 }
 
-function getSeverityBadgeClass(severity: string): string {
+function severityDotClass(severity: string): string {
   const normalized = severity.toUpperCase();
-  if (normalized === 'CRITICAL' || normalized === 'HIGH') {
-    return 'border-red-200 bg-red-50 text-red-800';
+  if (normalized === 'CRITICAL') {
+    return 'bg-rose-500';
   }
-  if (normalized === 'MEDIUM' || normalized === 'ELEVATED') {
-    return 'border-amber-200 bg-amber-50 text-amber-800';
+  if (normalized === 'HIGH') {
+    return 'bg-amber-500';
   }
-  return 'border-zinc-200 bg-white text-zinc-600';
-}
-
-function NavButton({
-  label,
-  icon: Icon,
-  isActive,
-  onClick,
-}: {
-  label: string;
-  icon: typeof Home;
-  isActive: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={
-        isActive
-          ? 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-950 shadow-2xs cursor-pointer text-left'
-          : 'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg border border-transparent text-xs font-medium text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100/70 transition-colors cursor-pointer text-left'
-      }
-    >
-      <Icon
-        className={
-          isActive
-            ? 'w-4 h-4 text-zinc-950 shrink-0'
-            : 'w-4 h-4 text-zinc-500 shrink-0'
-        }
-      />
-      <span>{label}</span>
-    </button>
-  );
+  if (normalized === 'LOW' || normalized === 'PASS' || normalized === 'CLEAR') {
+    return 'bg-emerald-500';
+  }
+  return 'bg-zinc-400';
 }
 
 export function Sidebar({
@@ -84,17 +54,22 @@ export function Sidebar({
 }: SidebarProps) {
   const isLive = mode === 'live';
 
+  const navItemClass = (isActive: boolean) =>
+    isActive
+      ? 'flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-xs font-semibold text-zinc-950 shadow-2xs'
+      : 'flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-transparent px-3 py-2 text-left text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-200/50 hover:text-zinc-950';
+
   return (
-    <aside className="w-72 shrink-0 bg-stone-50 border-r border-zinc-200 flex flex-col justify-between min-h-0">
-      <div className="p-4 space-y-5 overflow-y-auto">
+    <aside className="flex w-full shrink-0 flex-col justify-between border-b border-zinc-200 bg-zinc-50/80 lg:w-64 lg:border-r lg:border-b-0">
+      <div className="space-y-5 p-3.5">
         {/* Top App Mark + Home */}
         <div className="space-y-3">
           <div className="flex items-center gap-2.5 px-1">
-            <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-zinc-950 text-white shrink-0">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-950 text-white">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
-                className="w-4 h-4"
+                className="h-3.5 w-3.5"
                 aria-label="SentinelPay Ops Logo"
               >
                 <polygon
@@ -112,184 +87,202 @@ export function Sidebar({
                 />
               </svg>
             </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold tracking-tight text-zinc-950 truncate">
+            <div>
+              <p className="text-xs font-semibold tracking-tight text-zinc-950">
                 SentinelPay Ops
               </p>
-              <p className="text-[11px] font-mono text-zinc-400">
-                ADK v2.17.1
-              </p>
+              <p className="text-[10px] text-zinc-500">Apex Meridian Bank</p>
             </div>
           </div>
 
-          <NavButton
-            label="Home"
-            icon={Home}
-            isActive={activeTab === 'home'}
+          <button
+            type="button"
             onClick={() => onSelectTab('home')}
-          />
+            className={navItemClass(activeTab === 'home')}
+          >
+            <Home
+              className={
+                activeTab === 'home'
+                  ? 'h-4 w-4 text-zinc-950'
+                  : 'h-4 w-4 text-zinc-400'
+              }
+            />
+            <span>Home</span>
+          </button>
         </div>
 
-        {/* OPERATIONS group */}
-        <div className="space-y-2">
-          <div className="px-2 flex items-center justify-between">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-              OPERATIONS
-            </p>
-            <span className="text-[11px] font-mono text-zinc-400">
-              {scenarios.length}
-            </span>
-          </div>
+        {/* OPERATIONS */}
+        <div className="space-y-1.5">
+          <p className="px-2 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
+            OPERATIONS
+          </p>
 
-          <NavButton
-            label="Fraud Triage"
-            icon={ShieldAlert}
-            isActive={activeTab === 'triage'}
+          <button
+            type="button"
             onClick={() => onSelectTab('triage')}
-          />
+            className={navItemClass(activeTab === 'triage')}
+          >
+            <ShieldAlert
+              className={
+                activeTab === 'triage'
+                  ? 'h-4 w-4 text-zinc-950 shrink-0'
+                  : 'h-4 w-4 text-zinc-400 shrink-0'
+              }
+            />
+            <span className="whitespace-nowrap">Payment Check</span>
+          </button>
 
-          {scenariosLoading ? (
-            <div className="space-y-2 px-1 pt-1">
-              <div className="h-14 rounded-lg border border-zinc-200 bg-white animate-pulse" />
-              <div className="h-14 rounded-lg border border-zinc-200 bg-white animate-pulse" />
-              <div className="h-14 rounded-lg border border-zinc-200 bg-white animate-pulse" />
-            </div>
-          ) : scenarios.length === 0 ? (
-            <div className="px-3 py-3 rounded-lg border border-zinc-200 bg-white text-xs text-zinc-500">
-              No synthetic alerts loaded.
-            </div>
-          ) : (
-            <div className="space-y-1.5 pt-1">
-              {scenarios.map((scenario) => {
-                const isSelected = scenario.id === selectedScenarioId;
-                return (
-                  <button
-                    key={scenario.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectScenario(scenario.id);
-                      if (activeTab !== 'triage') {
-                        onSelectTab('triage');
+          <div className="pt-1">
+            {scenariosLoading ? (
+              <div className="space-y-1.5 px-1">
+                <div className="h-7 animate-pulse rounded-lg bg-zinc-200/70" />
+                <div className="h-7 animate-pulse rounded-lg bg-zinc-200/70" />
+                <div className="h-7 animate-pulse rounded-lg bg-zinc-200/70" />
+              </div>
+            ) : scenarios.length === 0 ? (
+              <p className="px-2 py-1 text-[11px] text-zinc-400">
+                No alerts loaded yet.
+              </p>
+            ) : (
+              <div className="space-y-0.5 pl-2">
+                {scenarios.map((scenario) => {
+                  const isSelected =
+                    scenario.id === selectedScenarioId && activeTab === 'triage';
+                  const plain = getPlainScenario(scenario);
+                  return (
+                    <button
+                      key={scenario.id}
+                      type="button"
+                      onClick={() => onSelectScenario(scenario.id)}
+                      className={
+                        isSelected
+                          ? 'flex w-full cursor-pointer items-center gap-2 rounded-lg bg-zinc-200/75 px-2.5 py-1.5 text-left text-[11px] font-semibold text-zinc-950 whitespace-nowrap'
+                          : 'flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium text-zinc-600 transition-colors hover:bg-zinc-200/50 hover:text-zinc-950 whitespace-nowrap'
                       }
-                    }}
-                    className={
-                      isSelected
-                        ? 'w-full text-left p-2.5 rounded-lg bg-white border border-zinc-950 transition-colors cursor-pointer'
-                        : 'w-full text-left p-2.5 rounded-lg bg-white/70 border border-zinc-200 hover:bg-white hover:border-zinc-300 transition-colors cursor-pointer'
-                    }
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-[10px] font-mono text-zinc-500 truncate">
-                        {scenario.category}
-                      </span>
+                    >
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-medium border ${getSeverityBadgeClass(
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${severityDotClass(
                           scenario.severity,
                         )}`}
-                      >
-                        {scenario.severity.toUpperCase()}
-                      </span>
-                    </div>
-                    <p className="text-xs font-semibold text-zinc-950 leading-snug">
-                      {scenario.title}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+                      />
+                      <span>{plain.shortTitle}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* OBSERVABILITY & MEMORY group */}
+        {/* INSIGHTS */}
         <div className="space-y-1">
-          <p className="px-2 mb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-            OBSERVABILITY &amp; MEMORY
+          <p className="px-2 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
+            INSIGHTS
           </p>
-          <NavButton
-            label="Observability & PII"
-            icon={Activity}
-            isActive={activeTab === 'observability'}
+          <button
+            type="button"
             onClick={() => onSelectTab('observability')}
-          />
-          <NavButton
-            label="Memory & Compaction"
-            icon={Database}
-            isActive={activeTab === 'memory'}
+            className={navItemClass(activeTab === 'observability')}
+          >
+            <Activity
+              className={
+                activeTab === 'observability'
+                  ? 'h-4 w-4 text-zinc-950 shrink-0'
+                  : 'h-4 w-4 text-zinc-400 shrink-0'
+              }
+            />
+            <span className="whitespace-nowrap">Agent Activity &amp; Privacy</span>
+          </button>
+          <button
+            type="button"
             onClick={() => onSelectTab('memory')}
-          />
+            className={navItemClass(activeTab === 'memory')}
+          >
+            <Database
+              className={
+                activeTab === 'memory'
+                  ? 'h-4 w-4 text-zinc-950 shrink-0'
+                  : 'h-4 w-4 text-zinc-400 shrink-0'
+              }
+            />
+            <span className="whitespace-nowrap">Past Cases &amp; Memory</span>
+          </button>
         </div>
 
-        {/* RESOURCES group */}
+        {/* RESOURCES */}
         <div className="space-y-1">
-          <p className="px-2 mb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+          <p className="px-2 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
             RESOURCES
           </p>
-          <NavButton
-            label="1-Pager Overview"
-            icon={FileText}
-            isActive={activeTab === 'onepager'}
-            onClick={() => onSelectTab('onepager')}
-          />
-          <NavButton
-            label="Documentation"
-            icon={BookOpen}
-            isActive={activeTab === 'documentation'}
+          <button
+            type="button"
             onClick={() => onSelectTab('documentation')}
-          />
+            className={navItemClass(activeTab === 'documentation')}
+          >
+            <BookOpen
+              className={
+                activeTab === 'documentation'
+                  ? 'h-4 w-4 text-zinc-950 shrink-0'
+                  : 'h-4 w-4 text-zinc-400 shrink-0'
+              }
+            />
+            <span className="whitespace-nowrap">Documentation</span>
+          </button>
         </div>
       </div>
 
       {/* Pinned Bottom Runtime & Model Footer Panel */}
-      <div className="border-t border-zinc-200 p-3 space-y-2 bg-stone-50">
-        <div className="rounded-lg border border-zinc-200 bg-white p-2.5 space-y-2">
+      <div className="space-y-2 border-t border-zinc-200 p-3">
+        <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3">
           <div className="flex items-center justify-between gap-2">
             <span
               className={
                 isLive
-                  ? 'inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800'
-                  : 'inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700'
+                  ? 'inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700'
+                  : 'inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700'
               }
             >
               <span
                 className={
                   isLive
-                    ? 'w-1.5 h-1.5 rounded-full bg-emerald-600'
-                    : 'w-1.5 h-1.5 rounded-full bg-zinc-400'
+                    ? 'h-1.5 w-1.5 rounded-full bg-emerald-600'
+                    : 'h-1.5 w-1.5 rounded-full bg-zinc-500'
                 }
               />
               <span>{isLive ? 'Live Gemini' : 'Demo Mode'}</span>
             </span>
+
             {hasRuntimeKey && maskedKey ? (
-              <span className="text-[11px] font-mono text-emerald-700">
+              <span className="font-mono text-[10px] text-emerald-700">
                 {maskedKey}
               </span>
-            ) : (
-              <span className="text-[10px] font-mono text-zinc-400">
-                95/95 AgentOps
-              </span>
-            )}
+            ) : null}
           </div>
 
-          <div className="space-y-0.5 font-mono text-[11px] text-zinc-600 border-t border-zinc-100 pt-2">
+          <div className="space-y-0.5 font-mono text-[11px] text-zinc-600">
             <div className="flex items-center justify-between gap-2">
               <span className="text-zinc-400">Fast:</span>
-              <span className="text-zinc-900 truncate">{fastModel}</span>
+              <span className="truncate font-medium text-zinc-900">
+                {fastModel}
+              </span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-zinc-400">Pro:</span>
-              <span className="text-zinc-900 truncate">{proModel}</span>
+              <span className="truncate font-medium text-zinc-900">
+                {proModel}
+              </span>
             </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={onOpenModelsModal}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-200 bg-white text-xs font-medium text-zinc-900 hover:bg-zinc-50 hover:border-zinc-300 transition-colors cursor-pointer"
-        >
-          <KeyRound className="w-3.5 h-3.5 text-zinc-600" />
-          <span>Models &amp; API Key</span>
-        </button>
+          <button
+            type="button"
+            onClick={onOpenModelsModal}
+            className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-100"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-zinc-600" />
+            <span>Models &amp; API Key</span>
+          </button>
+        </div>
       </div>
     </aside>
   );

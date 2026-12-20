@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Check, ShieldAlert, X } from 'lucide-react';
 import type { HitlDecisionRequest, HitlRequest } from '../types';
+import { getPlainActionName, getPlainSeverityLabel } from '../utils/plainLabels';
 
 interface HitlModalProps {
   hitlRequest: HitlRequest | null;
@@ -16,9 +17,9 @@ export function HitlModal({
   onDecide,
 }: HitlModalProps) {
   const [reviewerNote, setReviewerNote] = useState(
-    'Verified structured wire/sanctions evidence; proceeding per BSA/AML escalation policy.',
+    'Verified split wire and watchlist evidence; proceeding per review policy.',
   );
-  const [reviewerRole, setReviewerRole] = useState('FSI TAM Reviewer');
+  const [reviewerRole, setReviewerRole] = useState('Operations Reviewer');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,10 +31,10 @@ export function HitlModal({
     setSubmitting(true);
     setError(null);
     try {
-      await onDecide({
+        await onDecide({
         approved,
         reviewer_note: reviewerNote.trim(),
-        reviewer_role: reviewerRole.trim() || 'FSI TAM Reviewer',
+        reviewer_role: reviewerRole.trim() || 'Operations Reviewer',
       });
       onClose();
     } catch (err) {
@@ -61,11 +62,11 @@ export function HitlModal({
                 id="hitl-modal-title"
                 className="text-base font-semibold tracking-tight text-neutral-950"
               >
-                Human-in-the-Loop Action Confirmation
+                Human Approval Required
               </h2>
               <p className="text-xs font-mono text-neutral-500 mt-0.5">
-                Request ID: {hitlRequest.request_id} · Risk:{' '}
-                {hitlRequest.risk_level}
+                Request {hitlRequest.request_id} ·{' '}
+                {getPlainSeverityLabel(hitlRequest.risk_level)}
               </p>
             </div>
           </div>
@@ -85,7 +86,8 @@ export function HitlModal({
             <AlertTriangle className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
             <div className="text-xs text-amber-950 space-y-1">
               <p className="font-semibold">
-                High-Stakes Action Gated: {hitlRequest.action_name}
+                Action Waiting for Approval:{' '}
+                {getPlainActionName(hitlRequest.action_name)}
               </p>
               <p className="leading-relaxed text-amber-900">
                 {hitlRequest.hint}
@@ -102,10 +104,10 @@ export function HitlModal({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-neutral-900">
-                Exact Action Payload (Redacted)
+                Action Details (Private Data Masked)
               </span>
               <span className="text-[11px] font-mono text-neutral-400">
-                ToolContext.request_confirmation
+                Human Sign-Off Gate
               </span>
             </div>
             <pre className="p-3.5 rounded-lg border border-neutral-200 bg-stone-50 font-mono text-xs text-neutral-900 overflow-x-auto max-h-56 leading-relaxed">
@@ -174,7 +176,7 @@ export function HitlModal({
             className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-neutral-950 text-white text-xs font-medium hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
           >
             <Check className="w-3.5 h-3.5" />
-            <span>{submitting ? 'Executing...' : 'Confirm Action'}</span>
+            <span>{submitting ? 'Running...' : 'Approve Action'}</span>
           </button>
         </div>
       </div>
