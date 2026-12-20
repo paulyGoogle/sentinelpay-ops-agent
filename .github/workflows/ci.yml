@@ -25,8 +25,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
 
-      - name: Run Ruff linter
-        run: ruff check src tests eval
+      - name: Run Flake8 linter
+        run: flake8 src tests eval
 
       - name: Run Pytest suite
         env:

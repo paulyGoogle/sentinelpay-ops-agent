@@ -1,5 +1,6 @@
 import {
   Activity,
+  BookOpen,
   Database,
   ShieldAlert,
   ShieldCheck,
@@ -42,6 +43,7 @@ export function Sidebar({
     { id: 'triage', label: 'Fraud Alert Triage', icon: ShieldAlert },
     { id: 'observability', label: 'Observability & PII', icon: Activity },
     { id: 'memory', label: 'Memory & Compaction', icon: Database },
+    { id: 'documentation', label: 'Documentation', icon: BookOpen },
   ];
 
   return (

@@ -26,6 +26,7 @@ import { ModelsModal } from './components/ModelsModal';
 import { FraudTriageView } from './components/FraudTriageView';
 import { ObservabilityView } from './components/ObservabilityView';
 import { MemoryView } from './components/MemoryView';
+import { DocumentationView } from './components/DocumentationView';
 
 const DEFAULT_SESSION_ID = 'default-session';
 
@@ -279,6 +280,8 @@ export function App() {
         proModel={runtimeStatus.pro_model}
         hasRuntimeKey={runtimeStatus.has_runtime_key}
         maskedKey={runtimeStatus.masked_key}
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
         onOpenModelsModal={() => setModelsModalOpen(true)}
       />
 
@@ -325,7 +328,7 @@ export function App() {
                 onRefreshTraces={handleRefreshTraces}
                 refreshing={tracesRefreshing}
               />
-            ) : (
+            ) : activeTab === 'memory' ? (
               <MemoryView
                 sessionId={sessionId}
                 memory={memory}
@@ -333,6 +336,8 @@ export function App() {
                 error={memoryError}
                 onRefresh={loadMemory}
               />
+            ) : (
+              <DocumentationView />
             )}
           </div>
         </main>

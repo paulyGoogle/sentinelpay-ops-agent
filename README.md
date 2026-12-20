@@ -81,7 +81,7 @@ cd ..
 PYTHONPATH=src uvicorn sentinelpay_ops.main:app --reload --port 8080
 ```
 
-Open `http://localhost:8080` to use the SentinelPay Ops Console.
+Open `http://localhost:8080` to use the SentinelPay Ops Console, and switch to the in-app **Documentation** tab (a strict Tailwind CSS v4 Markdown viewer) to browse the **Architecture**, **95/95 AgentOps Rubric**, **Security/PII/Guardrails**, and **Quickstart/3-Min Demo** guides directly inside the UI.
 
 ### Option B: Live Gemini Mode via Runtime Key Modal in UI
 
@@ -103,7 +103,7 @@ PYTHONPATH=src adk run src/sentinelpay_ops
 ### Verification Commands
 
 ```bash
-ruff check src tests eval
+flake8 src tests eval
 PYTHONPATH=src pytest -v
 PYTHONPATH=src python eval/run_eval.py
 ```

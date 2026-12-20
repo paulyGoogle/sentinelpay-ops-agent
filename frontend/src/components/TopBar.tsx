@@ -1,5 +1,5 @@
-import { KeyRound } from 'lucide-react';
-import type { RuntimeMode } from '../types';
+import { BookOpen, KeyRound } from 'lucide-react';
+import type { ActiveTab, RuntimeMode } from '../types';
 
 interface TopBarProps {
   mode: RuntimeMode;
@@ -7,6 +7,8 @@ interface TopBarProps {
   proModel: string;
   hasRuntimeKey: boolean;
   maskedKey: string | null;
+  activeTab: ActiveTab;
+  onSelectTab: (tab: ActiveTab) => void;
   onOpenModelsModal: () => void;
 }
 
@@ -16,6 +18,8 @@ export function TopBar({
   proModel,
   hasRuntimeKey,
   maskedKey,
+  activeTab,
+  onSelectTab,
   onOpenModelsModal,
 }: TopBarProps) {
   const isLive = mode === 'live';
@@ -87,6 +91,25 @@ export function TopBar({
             </>
           ) : null}
         </div>
+
+        <button
+          type="button"
+          onClick={() => onSelectTab('documentation')}
+          className={
+            activeTab === 'documentation'
+              ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-neutral-950 bg-neutral-950 text-xs font-medium text-white transition-colors cursor-pointer'
+              : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-neutral-200 bg-white text-xs font-medium text-neutral-900 hover:bg-neutral-50 hover:border-neutral-300 transition-colors cursor-pointer'
+          }
+        >
+          <BookOpen
+            className={
+              activeTab === 'documentation'
+                ? 'w-3.5 h-3.5 text-white'
+                : 'w-3.5 h-3.5 text-neutral-600'
+            }
+          />
+          <span>Documentation</span>
+        </button>
 
         <button
           type="button"
