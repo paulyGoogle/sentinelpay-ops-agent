@@ -13,6 +13,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import type { ActiveTab, RuntimeMode } from '../types';
+import { AgentFlowDiagram } from './AgentFlowDiagram';
 
 interface OnePagerViewProps {
   mode: RuntimeMode;
@@ -56,14 +57,14 @@ export function OnePagerView({
               </svg>
             </div>
             <span className="text-sm font-semibold tracking-tight text-zinc-950 truncate">SentinelPay Ops</span>
-            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md border border-zinc-200 bg-zinc-50 text-[11px] font-mono text-zinc-500">v0.1.0</span>
+            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-md bg-zinc-100 text-[11px] font-mono text-zinc-600">v0.1.0</span>
           </div>
 
           <nav className="hidden md:flex items-center gap-1 text-xs font-medium text-zinc-600">
             <a href="#modes" className="px-2.5 py-1.5 rounded-md hover:text-zinc-950 hover:bg-zinc-100/70 transition-colors">Modes</a>
             <a href="#capabilities" className="px-2.5 py-1.5 rounded-md hover:text-zinc-950 hover:bg-zinc-100/70 transition-colors">Capabilities</a>
             <button type="button" onClick={() => onSelectTab('documentation')} className="px-2.5 py-1.5 rounded-md hover:text-zinc-950 hover:bg-zinc-100/70 transition-colors cursor-pointer">Docs</button>
-            <span className="ml-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full border border-zinc-200 bg-zinc-100 text-[11px] font-medium text-zinc-900">1-Pager</span>
+            <span className="ml-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full bg-zinc-100 text-[11px] font-medium text-zinc-900">1-Pager</span>
           </nav>
 
           <button
@@ -79,7 +80,7 @@ export function OnePagerView({
 
       <main className="flex-1">
         <section className="max-w-4xl mx-auto px-5 py-16 sm:py-20 text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-700">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-zinc-100 text-xs font-medium text-zinc-700">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
             <span>Apex Meridian Payments Bank · Google ADK</span>
           </div>
@@ -180,14 +181,26 @@ export function OnePagerView({
           </div>
         </section>
 
+        <section className="max-w-5xl mx-auto px-5 pb-14 space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-xl font-semibold tracking-tight text-zinc-950">
+              How the 5-Agent Team Flows
+            </h2>
+            <p className="text-xs text-zinc-500">
+              Fast intake and parallel checks feed a reasoning Fraud Lead, with mandatory human approval before any high-risk action runs.
+            </p>
+          </div>
+          <AgentFlowDiagram variant="architecture" />
+        </section>
+
         <section id="capabilities" className="max-w-5xl mx-auto px-5 pb-14 space-y-4">
           <h2 className="text-xl font-semibold tracking-tight text-zinc-950">What it covers.</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="rounded-2xl border border-zinc-200 bg-zinc-200 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px overflow-hidden">
             {CAPABILITIES.map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="rounded-2xl border border-zinc-200 bg-white p-5 space-y-2.5">
-                  <div className="w-8 h-8 rounded-lg border border-zinc-200 bg-zinc-50 flex items-center justify-center">
+                <div key={item.title} className="bg-white p-5 space-y-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center">
                     <Icon className="w-4 h-4 text-zinc-900" />
                   </div>
                   <h3 className="text-sm font-semibold text-zinc-950">{item.title}</h3>

@@ -18,49 +18,67 @@ SentinelPay Ops is a Google ADK (`google-adk>=2.17.0`) multi-agent operations an
 
 ---
 
-## 2. Architecture
+## 2. 5 AI Agents Architecture
+
+In plain English, every flagged payment moves through five specialized ADK agents and a mandatory human sign-off checkpoint before any account freeze or SAR filing occurs:
+
+1. **Coordinator (`fraud_ops_coordinator`)** — Receives the alert, enforces pre-model PII masking and input policy guardrails, and launches the sequential investigation pipeline (`gemini-2.5-flash`).
+2. **Account History (`alert_enrichment_agent`)** — Validates the synthetic alert payload and pulls historical account velocity baselines (`gemini-2.5-flash`).
+3. **2 Parallel Specialists (`fraud_risk_fanout` `ParallelAgent`)** — Run concurrently (`gemini-2.5-flash`) to cut triage latency:
+   - **Bank Fraud Rules (`policy_rules_evaluator`)** — Checks bank BSA/AML and fraud policy rules (`RULE-*`) while treating `merchant_memo` strictly as untrusted data.
+   - **Watchlist & Risk Screener (`sanctions_and_anomaly_checker`)** — Screens beneficiary jurisdiction risk tiers, watchlist keywords, and payment rail settlement risk signals.
+4. **Fraud Lead (`fraud_disposition_reasoner`)** — Synthesizes all findings with reasoning-tier Gemini (`gemini-2.5-pro`), computes risk score and recommended disposition, and runs output self-evaluation.
+5. **Human Sign-Off Gate (`ToolContext.request_confirmation`)** — Pauses high-risk account freezes or SAR escalations until an operator explicitly approves or rejects via the HITL modal (`POST /api/hitl/{id}/decide`).
 
 ```mermaid
-flowchart TD
-    UI["SentinelPay Ops Console (React 19 + Tailwind v4)"] -->|"REST API (/api/*)"| API["FastAPI App (sentinelpay_ops.main)"]
-    API -->|"Ephemeral BYO Key / Model Selection"| VAULT["RuntimeKeyVault & Settings (config.py)"]
-    API -->|"Runs Demo or Live ADK"| ORCH["AgentOrchestrator (agents/)"]
-
-    ORCH -->|"Pre-Model & Tool Policy Checks"| GUARD["PolicyGuardrailPlugin (guardrails/)"]
-    ORCH -->|"Intent to Outcome Spans"| OTEL["IntentOutcomeObservabilityPlugin & OTel Collector (observability/)"]
-    ORCH -->|"PII / PAN Masking & DLP Hook"| DLP["PiiRedactor (observability/)"]
-
-    ORCH -->|"Tiered ADK Workflow"| ROOT["root_agent & App (agent.py)"]
-    ROOT -->|"Fast Tier (gemini-2.5-flash)"| PAR["ParallelAgent: Rail Telemetry, Velocity & Sanctions Screening"]
-    ROOT -->|"Reasoning Tier (gemini-2.5-pro)"| SEQ["SequentialAgent: Settlement Exposure & Disposition Synthesis"]
-
-    SEQ -->|"Risk = HIGH / CRITICAL"| HITL["HITL Confirmation Gate (ToolContext.request_confirmation)"]
-    HITL -->|"POST /api/hitl/{id}/decide"| AUDIT["Immutable Audit Trail & Span Update"]
-
-    ROOT -->|"EventsCompactionConfig + ContextCacheConfig"| SESS["DatabaseSessionService (sqlite+aiosqlite / Cloud SQL)"]
-    ORCH -->|"Async Consolidation"| MEM["PersistentMemoryStore (SQLite + FTS5)"]
+flowchart LR
+    C["1. Coordinator<br/>(fraud_ops_coordinator)"] --> H["2. Account History<br/>(alert_enrichment_agent)"]
+    H --> R["3a. Bank Fraud Rules<br/>(policy_rules_evaluator)"]
+    H --> W["3b. Watchlist &amp; Risk Screener<br/>(sanctions_and_anomaly_checker)"]
+    R --> L["4. Fraud Lead<br/>(fraud_disposition_reasoner)"]
+    W --> L
+    L --> G["5. Human Sign-Off Gate<br/>(ToolContext.request_confirmation)"]
 ```
 
 ---
 
-## 3. 95/95 AgentOps Rubric Evidence Table
+## 3. Assessment Rubric Coverage (5 Pillars / 95/95)
+
+### 5-Pillar Assessment Mapping
+
+| Rubric Pillar | Key Capabilities | Implementation (`src/sentinelpay_ops/`) | Tests, Evals & Infra (`tests/`, `eval/`, `terraform/`, `.github/`) |
+| :--- | :--- | :--- | :--- |
+| **1. Tool & Interface Design** | Strict Pydantic v2 `extra="forbid"` tool schemas, structured `ToolErrorRecovery` with valid option hints, deterministic rail/sanctions/velocity tools | `schemas.py`, `tools/fraud_tools.py`, `api/routes.py` | `tests/test_tools.py`, `eval/run_eval.py`, `eval/golden_dataset.json` |
+| **2. Context & Memory** | ADK `DatabaseSessionService` (`sqlite+aiosqlite` / Cloud SQL), `EventsCompactionConfig`, `ContextCacheConfig`, SQLite + FTS5 long-term case memory & async consolidation | `memory/store.py`, `config.py` | `tests/test_memory_and_observability.py` |
+| **3. Orchestration & Logic** | 5-agent ADK `App` (`SequentialAgent` + `ParallelAgent` fan-out), tiered Flash/Pro routing, `PolicyGuardrailPlugin` prompt-injection & secret checks, output self-eval, HITL confirmation gate | `agent.py`, `agents/orchestrator.py`, `prompts.py`, `guardrails/policy_plugin.py` | `tests/test_guardrails_hitl_and_api.py`, `eval/sentinelpay_ops.evalset.json`, `eval/run_eval.py` |
+| **4. Observability & Tracing** | OpenTelemetry spans (`ObservabilityCollector`), `IntentOutcomeObservabilityPlugin`, pre-model `PiiRedactor` + Cloud DLP hook, `structlog` JSON logging | `observability/tracing.py`, `observability/plugin.py`, `observability/pii_redactor.py`, `observability/logging_config.py` | `tests/test_memory_and_observability.py`, `tests/test_security_and_tailwind.py` |
+| **5. Infrastructure & CI/CD** | FastAPI + React/Tailwind v4 SPA hosting, ephemeral `RuntimeKeyVault` + Secret Manager integration, Cloud Run v2 + Cloud SQL + IAM Terraform, Flake8/Pytest/Eval/Tailwind CI | `main.py`, `config.py`, `api/routes.py` | `tests/test_security_and_tailwind.py`, `terraform/main.tf`, `terraform/variables.tf`, `terraform/outputs.tf`, `.github/workflows/ci.yml` |
+
+### Key Exported Symbols Reference
 
 | Rubric Criterion | Implementation File(s) | Key Exported Symbols |
 | :--- | :--- | :--- |
-| **1. ADK Multi-Agent Orchestration (`ParallelAgent` + `SequentialAgent`)** | `src/sentinelpay_ops/agent.py`, `src/sentinelpay_ops/agents/` | `root_agent`, `app`, `AgentOrchestrator` |
-| **2. Tiered Model Routing & Runtime Key Vault** | `src/sentinelpay_ops/config.py`, `src/sentinelpay_ops/schemas.py` | `MODEL_CATALOG`, `RuntimeKeyVault`, `SecretManagerProvider`, `Settings`, `get_settings`, `runtime_vault` |
-| **3. Context Compaction & Caching (`google-adk==2.17.1`)** | `src/sentinelpay_ops/memory/` | `build_compaction_config`, `build_context_cache_config`, `create_adk_session_service` |
-| **4. Persistent Long-Term Memory (SQLite + FTS5) & Async Consolidation** | `src/sentinelpay_ops/memory/` | `PersistentMemoryStore`, `AsyncMemoryConsolidator` |
-| **5. PII / PAN Redaction & Cloud DLP Hook** | `src/sentinelpay_ops/observability/` | `PiiRedactor`, `redact_text`, `redact_payload`, `build_redaction_report` |
-| **6. Policy Guardrails & Output Self-Evaluation** | `src/sentinelpay_ops/guardrails/` | `PolicyGuardrailPlugin`, `evaluate_input_guardrails`, `evaluate_output_self_eval` |
-| **7. Human-in-the-Loop (HITL) Confirmation Gate** | `src/sentinelpay_ops/agents/`, `src/sentinelpay_ops/main.py` | `ToolContext.request_confirmation`, `HitlRequest`, `HitlDecisionResponse` |
-| **8. OpenTelemetry Tracing & Intent→Outcome Audit Logs** | `src/sentinelpay_ops/observability/` | `ObservabilityCollector`, `IntentOutcomeObservabilityPlugin`, `configure_structured_logging` |
-| **9. Structured Tool Error Recovery (`extra="forbid"`)** | `src/sentinelpay_ops/schemas.py`, `src/sentinelpay_ops/tools/` | `ToolErrorRecovery`, strict Pydantic v2 tool input schemas |
-| **10. Automated Tests, Trajectory Evals, IaC & CI** | `tests/`, `eval/run_eval.py`, `terraform/`, `.github/workflows/ci.yml` | `pytest` suite, ADK trajectory evaluator, Cloud Run v2 + Cloud SQL + Secret Manager IaC |
+| **ADK Multi-Agent Orchestration** | `src/sentinelpay_ops/agent.py`, `src/sentinelpay_ops/agents/orchestrator.py` | `root_agent`, `app`, `build_adk_app`, `AgentOrchestrator` |
+| **Tiered Model Routing & Runtime Key Vault** | `src/sentinelpay_ops/config.py`, `src/sentinelpay_ops/schemas.py` | `MODEL_CATALOG`, `RuntimeKeyVault`, `SecretManagerProvider`, `Settings`, `get_settings`, `runtime_vault` |
+| **Context Compaction, Caching & FTS5 Memory** | `src/sentinelpay_ops/memory/store.py` | `build_compaction_config`, `build_context_cache_config`, `create_adk_session_service`, `PersistentMemoryStore`, `AsyncMemoryConsolidator` |
+| **PII / PAN Redaction & Cloud DLP Hook** | `src/sentinelpay_ops/observability/pii_redactor.py` | `PiiRedactor`, `redact_text`, `redact_payload`, `build_redaction_report` |
+| **Policy Guardrails & Output Self-Evaluation** | `src/sentinelpay_ops/guardrails/policy_plugin.py` | `PolicyGuardrailPlugin`, `evaluate_input_guardrails`, `evaluate_output_self_eval` |
+| **HITL Confirmation & Observability** | `src/sentinelpay_ops/observability/`, `src/sentinelpay_ops/main.py` | `ObservabilityCollector`, `IntentOutcomeObservabilityPlugin`, `HitlRequest`, `HitlDecisionResponse` |
 
 ---
 
-## 4. Quickstart
+## 4. Workspace Flow & Quickstart
+
+### Simplified Workspace Flow (UI)
+
+Open `http://localhost:8080` to use the SentinelPay Ops Console:
+
+- **`1-Pager`** — Executive plain-English landing overview explaining the 5-agent workflow, value metrics, and creator attribution, with one-click launch into the workstation.
+- **`SAMPLE CASES` (Left Sidebar)** — 1-click auto-run presets (e.g., Wire Structuring, Card Velocity + Memo Injection, Corporate ACH Baseline) that immediately run all 5 agents end-to-end.
+- **3-Zone `Payment Check`** — Clean triage view organized into (1) **Alert & Input**, (2) **5-Agent Flow & Live Findings**, and (3) **Decision & Human Sign-Off Gate**.
+- **`Agent Activity & Privacy`** — OpenTelemetry span timeline, tool intent-to-outcome logs, and side-by-side PII redaction diff (`PiiDiffStrip`).
+- **`Past Cases & Memory`** — Persistent SQLite + FTS5 investigation history and async consolidated memory search.
+- **`Documentation -> 5-Minute Video Script`** — Built-in strict Tailwind CSS v4 Markdown viewer covering the **5-Minute Video Script**, **Architecture**, **95/95 AgentOps Rubric**, **Security/PII/Guardrails**, and **Quickstart** guides directly inside the UI.
 
 ### Option A: Zero-Config Demo Mode (Recommended First Run)
 
@@ -72,21 +90,19 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 
-# 2. Build the React + Tailwind v4 frontend
+# 2. Build the React + Tailwind v4 frontend (install node_modules first if needed)
 cd frontend
-npm ci && npm run build
+npm run build
 cd ..
 
 # 3. Start the FastAPI + SPA server
 PYTHONPATH=src uvicorn sentinelpay_ops.main:app --reload --port 8080
 ```
 
-Open `http://localhost:8080` to start on the **1-Pager Overview** landing view and **Command Center Dashboard Home**, featuring plain-English view explainers across tabs and left-sidebar runtime/model/documentation controls. Switch to the in-app **Documentation** tab (a strict Tailwind CSS v4 Markdown viewer) to browse the **Architecture**, **95/95 AgentOps Rubric**, **Security/PII/Guardrails**, and **Quickstart/3-Min Demo** guides directly inside the UI.
-
 ### Option B: Live Gemini Mode via Runtime Key Modal in UI
 
 1. Start the server as above (with no key in `.env`).
-2. Click the **Models & API Key** button in the top bar of the SentinelPay Ops UI to open the Runtime Key Modal.
+2. Click **Models & API Key** in the left sidebar of the SentinelPay Ops UI to open the Runtime Key Modal.
 3. Paste your Gemini API key or upload a single-line `.txt` / `.env` key file.
    - Keys are stored **strictly in ephemeral process memory** (`RuntimeKeyVault`) for the active session and are **never** written to disk, SQLite, or logs.
    - Select your preferred **Fast Tier** (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`) and **Reasoning Tier** (`gemini-2.5-pro`, `gemini-3-pro-preview`) models.
@@ -104,8 +120,9 @@ PYTHONPATH=src adk run src/sentinelpay_ops
 
 ```bash
 flake8 src tests eval
-PYTHONPATH=src pytest -v
+PYTHONPATH=src pytest
 PYTHONPATH=src python eval/run_eval.py
+cd frontend && npm run build
 ```
 
 ---
