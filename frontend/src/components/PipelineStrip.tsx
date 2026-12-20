@@ -1,5 +1,5 @@
-import { ArrowDown } from 'lucide-react';
 import type { AgentStepTrace } from '../types';
+import { AgentFlowDiagram } from './AgentFlowDiagram';
 
 interface PipelineStripProps {
   steps: AgentStepTrace[];
@@ -24,24 +24,15 @@ function findStep(
   });
 }
 
-function StatusLabel({
-  matched,
-  isRunning,
-  prefix = 'Done',
-}: {
-  matched: AgentStepTrace | undefined;
-  isRunning: boolean;
-  prefix?: string;
-}) {
+function formatStepTiming(
+  matched: AgentStepTrace | undefined,
+  isRunning: boolean,
+): string | undefined {
   if (isRunning) {
-    return (
-      <span className="text-[11px] font-mono text-zinc-500">Working...</span>
-    );
+    return 'Working...';
   }
   if (!matched) {
-    return (
-      <span className="text-[11px] font-mono text-zinc-400">Waiting</span>
-    );
+    return undefined;
   }
   const ms = `${Math.round(matched.latency_ms)}ms`;
   const raw = matched.status.toLowerCase();
@@ -49,18 +40,7 @@ function StatusLabel({
     raw === 'blocked' ||
     raw === 'pending_confirmation' ||
     raw === 'hitl_pending';
-
-  return (
-    <span
-      className={
-        isFlagged
-          ? 'text-[11px] font-mono text-amber-700'
-          : 'text-[11px] font-mono text-emerald-700'
-      }
-    >
-      {isFlagged ? 'Flagged' : prefix} · {ms}
-    </span>
-  );
+  return `${isFlagged ? 'Flagged' : 'Done'} · ${ms}`;
 }
 
 export function PipelineStrip({
@@ -90,7 +70,30 @@ export function PipelineStrip({
     'synthesis',
   ]);
 
+  const stepTimings: Record<string, string> = {};
+  const entries: [string, AgentStepTrace | undefined][] = [
+    ['coordinator', coord],
+    ['account-history', history],
+    ['fraud-rules', rules],
+    ['watchlist-screener', watchlist],
+    ['fraud-lead', lead],
+  ];
+
+  for (const [id, matched] of entries) {
+    const label = formatStepTiming(matched, isRunning);
+    if (label) {
+      stepTimings[id] = label;
+    }
+  }
+
   const hasRun = steps.length > 0;
+  const hitlLabel = isRunning
+    ? 'WAITING'
+    : hitlPending
+      ? 'PAUSED'
+      : hasRun
+        ? 'CLEAR'
+        : 'HITL GATE';
 
   return (
     <section className="space-y-2.5">
@@ -99,135 +102,15 @@ export function PipelineStrip({
           How the 5 agents handled this
         </h2>
         <span className="text-[11px] text-zinc-400">
-          Runs in order · 2 specialists run in parallel
+          Live vector flow · 2 specialists run in parallel
         </span>
       </div>
 
-      <div className="rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6 space-y-3">
-        {/* Tier 1: 1. Coordinator + 2. Account History */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-xl bg-sky-50/60 p-4 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-zinc-950">
-                1. Coordinator
-              </span>
-              <StatusLabel matched={coord} isRunning={isRunning} />
-            </div>
-            <p className="text-xs text-zinc-600">
-              Masked private numbers and checked note safety.
-            </p>
-          </div>
-
-          <div className="rounded-xl bg-sky-50/60 p-4 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-zinc-950">
-                2. Account History
-              </span>
-              <StatusLabel matched={history} isRunning={isRunning} />
-            </div>
-            <p className="text-xs text-zinc-600">
-              Loaded past customer spending baseline.
-            </p>
-          </div>
-        </div>
-
-        {/* Branching connector */}
-        <div className="flex items-center justify-center gap-2 py-0.5 text-zinc-400">
-          <ArrowDown className="w-3.5 h-3.5 shrink-0" />
-          <span className="text-[11px] font-medium">
-            Splits into 2 parallel specialists
-          </span>
-        </div>
-
-        {/* Tier 2: 3. Fraud Rules + 4. Watchlist Screener */}
-        <div className="rounded-xl bg-indigo-50/40 p-4 space-y-2.5">
-          <p className="text-[11px] font-semibold text-indigo-950">
-            Running in Parallel
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-xl bg-white/90 p-3.5 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-zinc-950">
-                  3. Fraud Rules
-                </span>
-                <StatusLabel matched={rules} isRunning={isRunning} />
-              </div>
-              <p className="text-xs text-zinc-600">
-                Checked split-wire limits and bank rules.
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-white/90 p-3.5 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-zinc-950">
-                  4. Watchlist Screener
-                </span>
-                <StatusLabel matched={watchlist} isRunning={isRunning} />
-              </div>
-              <p className="text-xs text-zinc-600">
-                Screened restricted lists and card spikes.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Converging connector */}
-        <div className="flex items-center justify-center gap-2 py-0.5 text-zinc-400">
-          <ArrowDown className="w-3.5 h-3.5 shrink-0" />
-          <span className="text-[11px] font-medium">Combines findings</span>
-        </div>
-
-        {/* Tier 3: 5. Fraud Lead + Human Sign-Off */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-xl bg-emerald-50/60 p-4 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-zinc-950">
-                5. Fraud Lead
-              </span>
-              <StatusLabel
-                matched={lead}
-                isRunning={isRunning}
-                prefix="Deep AI"
-              />
-            </div>
-            <p className="text-xs text-zinc-600">
-              Scored overall risk and explained why.
-            </p>
-          </div>
-
-          <div className="rounded-xl bg-amber-50/60 p-4 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-zinc-950">
-                Human Sign-Off
-              </span>
-              <span
-                className={
-                  hitlPending
-                    ? 'text-[11px] font-mono text-amber-800'
-                    : hasRun
-                      ? 'text-[11px] font-mono text-emerald-700'
-                      : 'text-[11px] font-mono text-zinc-400'
-                }
-              >
-                {isRunning
-                  ? 'Waiting...'
-                  : hitlPending
-                    ? 'Paused'
-                    : hasRun
-                      ? 'Clear'
-                      : 'Waiting'}
-              </span>
-            </div>
-            <p className="text-xs text-zinc-600">
-              {hitlPending
-                ? 'Waiting for human approval above.'
-                : hasRun
-                  ? 'No freeze or report waiting.'
-                  : 'Pauses account freeze and report.'}
-            </p>
-          </div>
-        </div>
-      </div>
+      <AgentFlowDiagram
+        variant="architecture"
+        stepTimings={stepTimings}
+        hitlLabel={hitlLabel}
+      />
     </section>
   );
 }

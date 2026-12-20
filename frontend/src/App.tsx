@@ -352,6 +352,12 @@ export function App() {
             <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto bg-white">
               {activeTab === 'documentation' ? (
                 <DocumentationView />
+              ) : activeTab === 'agent' ? (
+                <AgentDetailView
+                  agentId={selectedAgentId}
+                  onSelectAgent={handleSelectAgent}
+                  onRunSampleCase={handleTriageFirstAlert}
+                />
               ) : (
                 <div className="max-w-5xl mx-auto px-6 py-8">
                   {activeTab === 'home' ? (
@@ -379,12 +385,6 @@ export function App() {
                       fastModel={runtimeStatus.fast_model}
                       proModel={runtimeStatus.pro_model}
                       error={triageError}
-                    />
-                  ) : activeTab === 'agent' ? (
-                    <AgentDetailView
-                      agentId={selectedAgentId}
-                      onSelectAgent={handleSelectAgent}
-                      onRunSampleCase={handleTriageFirstAlert}
                     />
                   ) : activeTab === 'observability' ? (
                     <ObservabilityView

@@ -145,7 +145,7 @@ export function AgentDetailView({
     safeIndex < AGENT_SPECS.length - 1 ? AGENT_SPECS[safeIndex + 1] : null;
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-8 space-y-8">
+    <div className="w-full px-6 lg:px-10 py-8 space-y-8">
       {/* 1. Borderless Header */}
       <header className="pb-6 border-b border-zinc-100 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2 max-w-2xl">
@@ -175,7 +175,11 @@ export function AgentDetailView({
         <h2 className="text-xs font-semibold text-zinc-950">
           Where this agent sits in the workflow
         </h2>
-        <AgentFlowDiagram variant="architecture" activeAgentId={agent.id} />
+        <AgentFlowDiagram
+          variant="architecture"
+          activeAgentId={agent.id}
+          onSelectAgent={onSelectAgent}
+        />
       </section>
 
       {/* 3. How It's Built Card */}
