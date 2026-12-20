@@ -1,6 +1,12 @@
 export type ModelTier = 'fast' | 'reasoning';
 export type RuntimeMode = 'demo' | 'live';
-export type ActiveTab = 'triage' | 'observability' | 'memory' | 'documentation';
+export type ActiveTab =
+  | 'onepager'
+  | 'home'
+  | 'triage'
+  | 'observability'
+  | 'memory'
+  | 'documentation';
 
 export interface ModelCatalogEntry {
   id: string;

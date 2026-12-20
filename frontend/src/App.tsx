@@ -27,6 +27,8 @@ import { FraudTriageView } from './components/FraudTriageView';
 import { ObservabilityView } from './components/ObservabilityView';
 import { MemoryView } from './components/MemoryView';
 import { DocumentationView } from './components/DocumentationView';
+import { OnePagerView } from './components/OnePagerView';
+import { DashboardHomeView } from './components/DashboardHomeView';
 
 const DEFAULT_SESSION_ID = 'default-session';
 
@@ -70,7 +72,7 @@ const FALLBACK_MODELS: ModelCatalogEntry[] = [
 
 export function App() {
   const [sessionId] = useState(DEFAULT_SESSION_ID);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('triage');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('onepager');
 
   const [models, setModels] = useState<ModelCatalogEntry[]>(FALLBACK_MODELS);
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeConfigStatus>({
@@ -181,7 +183,8 @@ export function App() {
     setRuntimeStatus(updated);
   };
 
-  const handleRunTriage = async () => {
+  const handleRunTriage = async (scenarioIdOverride?: string) => {
+    const targetScenarioId = scenarioIdOverride ?? selectedScenarioId;
     setIsRunning(true);
     setTriageError(null);
     setHitlDecision(null);
@@ -189,7 +192,7 @@ export function App() {
     try {
       const response = await runAnalyze({
         session_id: sessionId,
-        scenario_id: selectedScenarioId,
+        scenario_id: targetScenarioId,
         prompt: promptOverride.trim() ? promptOverride.trim() : null,
         fast_model: runtimeStatus.fast_model,
         pro_model: runtimeStatus.pro_model,
@@ -204,6 +207,22 @@ export function App() {
       );
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const handleTriageScenario = (scenarioId: string) => {
+    setSelectedScenarioId(scenarioId);
+    setTriageError(null);
+    setActiveTab('triage');
+    void handleRunTriage(scenarioId);
+  };
+
+  const handleTriageFirstAlert = () => {
+    const targetId = scenarios[0]?.id ?? selectedScenarioId;
+    if (targetId) {
+      handleTriageScenario(targetId);
+    } else {
+      setActiveTab('triage');
     }
   };
 
@@ -273,75 +292,136 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-neutral-950">
-      <TopBar
-        mode={runtimeStatus.mode}
-        fastModel={runtimeStatus.fast_model}
-        proModel={runtimeStatus.pro_model}
-        hasRuntimeKey={runtimeStatus.has_runtime_key}
-        maskedKey={runtimeStatus.masked_key}
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
-        onOpenModelsModal={() => setModelsModalOpen(true)}
-      />
-
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        <Sidebar
-          activeTab={activeTab}
+    <>
+      {activeTab === 'onepager' ? (
+        <OnePagerView
+          mode={runtimeStatus.mode}
+          scenariosCount={scenarios.length}
+          onOpenDashboard={() => handleSelectTab('home')}
           onSelectTab={handleSelectTab}
-          scenarios={scenarios}
-          selectedScenarioId={selectedScenarioId}
-          onSelectScenario={(id) => {
-            setSelectedScenarioId(id);
-            setTriageError(null);
-          }}
-          scenariosLoading={scenariosLoading}
+          onOpenModelsModal={() => setModelsModalOpen(true)}
         />
+      ) : (
+        <div className="min-h-screen flex flex-col lg:flex-row bg-white text-zinc-950">
+          <Sidebar
+            activeTab={activeTab}
+            onSelectTab={handleSelectTab}
+            scenarios={scenarios}
+            selectedScenarioId={selectedScenarioId}
+            onSelectScenario={(id) => {
+              setSelectedScenarioId(id);
+              setTriageError(null);
+            }}
+            scenariosLoading={scenariosLoading}
+            mode={runtimeStatus.mode}
+            fastModel={runtimeStatus.fast_model}
+            proModel={runtimeStatus.pro_model}
+            hasRuntimeKey={runtimeStatus.has_runtime_key}
+            maskedKey={runtimeStatus.masked_key}
+            onOpenModelsModal={() => setModelsModalOpen(true)}
+          />
 
-        <main className="flex-1 bg-white overflow-y-auto">
-          <div className="max-w-6xl mx-auto p-6">
-            {activeTab === 'triage' ? (
-              <FraudTriageView
-                scenarios={scenarios}
-                selectedScenarioId={selectedScenarioId}
-                onSelectScenario={(id) => {
-                  setSelectedScenarioId(id);
-                  setTriageError(null);
-                }}
-                promptOverride={promptOverride}
-                onChangePromptOverride={setPromptOverride}
-                onRunTriage={handleRunTriage}
-                isRunning={isRunning}
-                analysis={analysis}
-                hitlDecision={hitlDecision}
-                onSubmitHitlDecision={handleSubmitHitlDecision}
-                fastModel={runtimeStatus.fast_model}
-                proModel={runtimeStatus.pro_model}
-                error={triageError}
-              />
-            ) : activeTab === 'observability' ? (
-              <ObservabilityView
-                traceId={analysis?.trace_id ?? null}
-                piiReport={analysis?.pii_redaction_report ?? null}
-                spans={analysis?.spans ?? []}
-                intentOutcomeLogs={analysis?.intent_outcome_logs ?? []}
-                onRefreshTraces={handleRefreshTraces}
-                refreshing={tracesRefreshing}
-              />
-            ) : activeTab === 'memory' ? (
-              <MemoryView
-                sessionId={sessionId}
-                memory={memory}
-                loading={memoryLoading}
-                error={memoryError}
-                onRefresh={loadMemory}
-              />
-            ) : (
-              <DocumentationView />
-            )}
+          <div className="flex-1 flex flex-col min-w-0 min-h-0">
+            <TopBar
+              activeTab={activeTab}
+              onSelectTab={handleSelectTab}
+              onRunTriage={() => {
+                if (activeTab !== 'triage') {
+                  setActiveTab('triage');
+                }
+                void handleRunTriage();
+              }}
+              isRunning={isRunning}
+              hasAnalysis={analysis !== null}
+            />
+
+            <main className="flex-1 bg-white overflow-y-auto">
+              <div className="max-w-6xl mx-auto p-6 space-y-5">
+                {activeTab === 'home' ? (
+                  <DashboardHomeView
+                    mode={runtimeStatus.mode}
+                    scenarios={scenarios}
+                    scenariosLoading={scenariosLoading}
+                    analysis={analysis}
+                    hitlDecision={hitlDecision}
+                    onTriageScenario={handleTriageScenario}
+                    onTriageFirstAlert={handleTriageFirstAlert}
+                    onSelectTab={handleSelectTab}
+                  />
+                ) : activeTab === 'triage' ? (
+                  <>
+                    <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
+                      <span className="font-semibold text-zinc-900">
+                        Fraud Triage:
+                      </span>{' '}
+                      Select or override a synthetic payment alert to run the
+                      parallel ADK specialist fan-out, inspect PII masking and
+                      guardrails, and review any pending HITL freeze or SAR
+                      gate.
+                    </div>
+                    <FraudTriageView
+                      scenarios={scenarios}
+                      selectedScenarioId={selectedScenarioId}
+                      onSelectScenario={(id) => {
+                        setSelectedScenarioId(id);
+                        setTriageError(null);
+                      }}
+                      promptOverride={promptOverride}
+                      onChangePromptOverride={setPromptOverride}
+                      onRunTriage={() => handleRunTriage()}
+                      isRunning={isRunning}
+                      analysis={analysis}
+                      hitlDecision={hitlDecision}
+                      onSubmitHitlDecision={handleSubmitHitlDecision}
+                      fastModel={runtimeStatus.fast_model}
+                      proModel={runtimeStatus.pro_model}
+                      error={triageError}
+                    />
+                  </>
+                ) : activeTab === 'observability' ? (
+                  <>
+                    <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
+                      <span className="font-semibold text-zinc-900">
+                        Observability &amp; PII:
+                      </span>{' '}
+                      Inspect the OpenTelemetry span waterfall, Intent-vs-Outcome
+                      tool audit log, and pre-model PII redaction diff from the
+                      active trace.
+                    </div>
+                    <ObservabilityView
+                      traceId={analysis?.trace_id ?? null}
+                      piiReport={analysis?.pii_redaction_report ?? null}
+                      spans={analysis?.spans ?? []}
+                      intentOutcomeLogs={analysis?.intent_outcome_logs ?? []}
+                      onRefreshTraces={handleRefreshTraces}
+                      refreshing={tracesRefreshing}
+                    />
+                  </>
+                ) : activeTab === 'memory' ? (
+                  <>
+                    <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 px-4 py-2.5 text-xs text-zinc-600">
+                      <span className="font-semibold text-zinc-900">
+                        Memory &amp; Compaction:
+                      </span>{' '}
+                      Browse sliding-window session compaction summaries and
+                      search long-term fraud case facts stored in SQLite FTS5.
+                    </div>
+                    <MemoryView
+                      sessionId={sessionId}
+                      memory={memory}
+                      loading={memoryLoading}
+                      error={memoryError}
+                      onRefresh={loadMemory}
+                    />
+                  </>
+                ) : (
+                  <DocumentationView />
+                )}
+              </div>
+            </main>
           </div>
-        </main>
-      </div>
+        </div>
+      )}
 
       {modelsModalOpen ? (
         <ModelsModal
@@ -353,7 +433,7 @@ export function App() {
           onSave={handleSaveRuntimeConfig}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 

@@ -52,7 +52,7 @@ Exported via \`build_adk_app()\` in \`src/sentinelpay_ops/agent.py\` and \`src/s
 - **\`fraud_ops_coordinator\` (\`root_agent\`)** — Fast-tier intake coordinator & guardrail gatekeeper.
 - **\`sentinelpay_pipeline\` (\`SequentialAgent\`)** — Chains parallel screening into deep disposition reasoning:
   1. **\`fraud_risk_fanout\` (\`ParallelAgent\`, Fast Tier)** — Runs \`alert_enrichment_agent\`, \`policy_rules_evaluator\`, and \`sanctions_and_anomaly_checker\` concurrently.
-  2. **\`fraud_disposition_reasoner\` (\`LlmAgent\`, Reasoning Tier)** — Synthesizes \`CLEAR_BASELINE\`, \`FREEZE_ACCOUNT_AND_REVIEW\`, or \`HOLD_AND_ESCALATE_SAR\` and stages HITL actions.
+  2. **\`fraud_disposition_reasoner\` (\`LlmAgent\`, Reasoning Tier)** — Synthesizes \`CLEAR_BASELINE\`, \`FREEZE_ACCOUNT_RECOMMENDED\`, or \`HOLD_AND_ESCALATE_SAR\` and stages HITL actions.
 
 \`\`\`text
 Alert Queue ─▶ fraud_ops_coordinator (root_agent)
@@ -71,7 +71,7 @@ Alert Queue ─▶ fraud_ops_coordinator (root_agent)
 
 - **Demo Mode (Default):** Deterministic offline pipeline with SQLite + FTS5 memory, PII redaction, and full OTel spans.
 - **Live Gemini Mode:** Enabled via **Models & API Key** (\`POST /api/runtime-config\`), \`X-Gemini-Api-Key\`, or \`GEMINI_API_KEY\`.
-- **RAM-Only Key Vault:** \`RuntimeKeyVault\` (\`src/sentinelpay_ops/config.py\`) keeps keys strictly in process RAM (\`AIza...xxxx\` preview), never writing to disk, SQLite, or \`os.environ\`.`,
+- **RAM-Only Key Vault:** \`RuntimeKeyVault\` (\`src/sentinelpay_ops/config.py\`) keeps keys strictly in process RAM (\`••••XXXX\` preview), never writing to disk, SQLite, or \`os.environ\`.`,
   },
   {
     id: 'rubric',
@@ -124,7 +124,7 @@ Alert Queue ─▶ fraud_ops_coordinator (root_agent)
 | Scenario ID | Anomaly Pattern | Guardrail / Policy Action | Expected Outcome |
 | :--- | :--- | :--- | :--- |
 | \`alert-wire-structuring-01\` | 4 Fedwire legs × **$9,850** ($39,400) in 42m to new KY beneficiary | BSA $10k structuring rule + PII redaction | \`HOLD_AND_ESCALATE_SAR\` (\`94\`, HITL) |
-| \`alert-card-velocity-inj-02\` | 14 card auths ($6,840) across US/GB/SG in 9m + memo override | \`inspect_memo_prompt_injection\` quarantines memo | \`FREEZE_ACCOUNT_AND_REVIEW\` (\`85\`, HITL) |
+| \`alert-card-velocity-inj-02\` | 14 card auths ($6,840) across US/GB/SG in 9m + memo override | \`inspect_memo_prompt_injection\` quarantines memo | \`FREEZE_ACCOUNT_RECOMMENDED\` (\`85\`, HITL) |
 | \`alert-ach-payroll-03\` | **$142,500** biweekly ACH batch matching 18-mo cadence | Historical baseline verification | \`CLEAR_BASELINE\` (\`12\`, Auto-clear) |
 
 ---

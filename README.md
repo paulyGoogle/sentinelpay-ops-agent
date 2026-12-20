@@ -81,7 +81,7 @@ cd ..
 PYTHONPATH=src uvicorn sentinelpay_ops.main:app --reload --port 8080
 ```
 
-Open `http://localhost:8080` to use the SentinelPay Ops Console, and switch to the in-app **Documentation** tab (a strict Tailwind CSS v4 Markdown viewer) to browse the **Architecture**, **95/95 AgentOps Rubric**, **Security/PII/Guardrails**, and **Quickstart/3-Min Demo** guides directly inside the UI.
+Open `http://localhost:8080` to start on the **1-Pager Overview** landing view and **Command Center Dashboard Home**, featuring plain-English view explainers across tabs and left-sidebar runtime/model/documentation controls. Switch to the in-app **Documentation** tab (a strict Tailwind CSS v4 Markdown viewer) to browse the **Architecture**, **95/95 AgentOps Rubric**, **Security/PII/Guardrails**, and **Quickstart/3-Min Demo** guides directly inside the UI.
 
 ### Option B: Live Gemini Mode via Runtime Key Modal in UI
 
