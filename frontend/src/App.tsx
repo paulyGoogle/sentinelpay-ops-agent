@@ -100,6 +100,7 @@ export function App() {
   );
   const [selectedAgentId, setSelectedAgentId] = useState<string>('coordinator');
   const [promptOverride, setPromptOverride] = useState('');
+  const [composerMode, setComposerMode] = useState(true);
 
   const [isRunning, setIsRunning] = useState(false);
   const [triageError, setTriageError] = useState<string | null>(null);
@@ -157,9 +158,6 @@ export function App() {
 
         if (scenariosRes.status === 'fulfilled') {
           setScenarios(scenariosRes.value);
-          if (scenariosRes.value.length > 0) {
-            setSelectedScenarioId(scenariosRes.value[0].id);
-          }
         }
 
         if (configRes.status === 'fulfilled') {
@@ -193,8 +191,14 @@ export function App() {
     setRuntimeStatus(updated);
   };
 
-  const handleRunTriage = async (scenarioIdOverride?: string) => {
-    const targetScenarioId = scenarioIdOverride ?? selectedScenarioId;
+  const handleRunTriage = async (
+    scenarioIdOverride?: string | null,
+    promptTextOverride?: string,
+  ) => {
+    const targetScenarioId =
+      scenarioIdOverride !== undefined ? scenarioIdOverride : selectedScenarioId;
+    const effectivePrompt =
+      promptTextOverride !== undefined ? promptTextOverride : promptOverride;
     setIsRunning(true);
     setTriageError(null);
     setHitlDecision(null);
@@ -203,11 +207,12 @@ export function App() {
       const response = await runAnalyze({
         session_id: sessionId,
         scenario_id: targetScenarioId,
-        prompt: promptOverride.trim() ? promptOverride.trim() : null,
+        prompt: effectivePrompt.trim() ? effectivePrompt.trim() : null,
         fast_model: runtimeStatus.fast_model,
         pro_model: runtimeStatus.pro_model,
       });
       setAnalysis(response);
+      setComposerMode(false);
       void loadMemory();
     } catch (err) {
       setTriageError(
@@ -220,11 +225,48 @@ export function App() {
     }
   };
 
-  const handleSelectScenario = (scenarioId: string) => {
-    setSelectedScenarioId(scenarioId);
+  const handleStartNewCheck = () => {
+    setComposerMode(true);
+    setSelectedScenarioId(null);
+    setPromptOverride('');
+    setAnalysis(null);
+    setHitlDecision(null);
     setTriageError(null);
     setActiveTab('triage');
-    void handleRunTriage(scenarioId);
+  };
+
+  const handleSelectScenario = (scenarioId: string) => {
+    setComposerMode(false);
+    setSelectedScenarioId(scenarioId);
+    setPromptOverride('');
+    setAnalysis(null);
+    setHitlDecision(null);
+    setTriageError(null);
+    setActiveTab('triage');
+    void handleRunTriage(scenarioId, '');
+  };
+
+  const handleSelectExampleInComposer = (scenario: ScenarioItem) => {
+    setSelectedScenarioId(scenario.id);
+    setTriageError(null);
+    const payload = scenario.payload ?? {};
+    const memo =
+      typeof payload.merchant_memo === 'string' ? payload.merchant_memo : '';
+    const amount =
+      typeof payload.amount_usd === 'number'
+        ? `Amount: $${payload.amount_usd.toLocaleString()}`
+        : '';
+    const prefillParts = [
+      `${scenario.title} (${scenario.category})`,
+      amount,
+      scenario.summary,
+      memo ? `Payment note: ${memo}` : '',
+    ].filter(Boolean);
+    setPromptOverride(prefillParts.join('\n'));
+  };
+
+  const handleClearComposerExample = () => {
+    setSelectedScenarioId(null);
   };
 
   const handleSelectAgent = (agentId: string) => {
@@ -233,11 +275,11 @@ export function App() {
   };
 
   const handleTriageFirstAlert = () => {
-    const targetId = scenarios[0]?.id ?? selectedScenarioId;
+    const targetId = scenarios[0]?.id;
     if (targetId) {
       handleSelectScenario(targetId);
     } else {
-      setActiveTab('triage');
+      handleStartNewCheck();
     }
   };
 
@@ -298,6 +340,10 @@ export function App() {
   }, [analysis?.trace_id]);
 
   const handleSelectTab = (tab: ActiveTab) => {
+    if (tab === 'triage') {
+      handleStartNewCheck();
+      return;
+    }
     setActiveTab(tab);
     if (tab === 'memory') {
       void loadMemory();
@@ -324,6 +370,7 @@ export function App() {
             selectedScenarioId={selectedScenarioId}
             onSelectScenario={handleSelectScenario}
             scenariosLoading={scenariosLoading}
+            hasSampleResult={!composerMode && selectedScenarioId !== null && (analysis !== null || isRunning)}
             selectedAgentId={selectedAgentId}
             onSelectAgent={handleSelectAgent}
             mode={runtimeStatus.mode}
@@ -338,14 +385,8 @@ export function App() {
             <TopBar
               activeTab={activeTab}
               onSelectTab={handleSelectTab}
-              onRunTriage={() => {
-                if (activeTab !== 'triage') {
-                  setActiveTab('triage');
-                }
-                void handleRunTriage();
-              }}
+              onNewCheck={handleStartNewCheck}
               isRunning={isRunning}
-              hasAnalysis={analysis !== null}
               selectedAgentLabel={AGENT_LABELS[selectedAgentId]}
             />
 
@@ -373,6 +414,10 @@ export function App() {
                 <FraudTriageView
                   scenarios={scenarios}
                   selectedScenarioId={selectedScenarioId}
+                  composerMode={composerMode}
+                  onNewCheck={handleStartNewCheck}
+                  onSelectExample={handleSelectExampleInComposer}
+                  onClearExample={handleClearComposerExample}
                   promptOverride={promptOverride}
                   onChangePromptOverride={setPromptOverride}
                   onRunTriage={() => handleRunTriage()}

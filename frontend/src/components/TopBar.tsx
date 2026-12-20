@@ -1,12 +1,11 @@
-import { Play } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { ActiveTab } from '../types';
 
 interface TopBarProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
-  onRunTriage: () => void;
+  onNewCheck: () => void;
   isRunning: boolean;
-  hasAnalysis: boolean;
   selectedAgentLabel?: string;
 }
 
@@ -32,9 +31,8 @@ function getBreadcrumbLabel(activeTab: ActiveTab): string {
 export function TopBar({
   activeTab,
   onSelectTab,
-  onRunTriage,
+  onNewCheck,
   isRunning,
-  hasAnalysis,
   selectedAgentLabel,
 }: TopBarProps) {
   const breadcrumbLabel = getBreadcrumbLabel(activeTab);
@@ -93,14 +91,12 @@ export function TopBar({
 
         <button
           type="button"
-          onClick={onRunTriage}
+          onClick={onNewCheck}
           disabled={isRunning}
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-zinc-950 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer"
         >
-          <Play className="w-3 h-3 fill-current" />
-          <span>
-            {isRunning ? 'Checking...' : hasAnalysis ? 'New Check' : 'Check Payment'}
-          </span>
+          <Plus className="w-3.5 h-3.5" />
+          <span>{isRunning ? 'Checking...' : 'New Check'}</span>
         </button>
       </div>
     </header>

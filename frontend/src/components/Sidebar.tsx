@@ -16,6 +16,7 @@ interface SidebarProps {
   selectedScenarioId: string | null;
   onSelectScenario: (scenarioId: string) => void;
   scenariosLoading: boolean;
+  hasSampleResult: boolean;
   selectedAgentId: string;
   onSelectAgent: (agentId: string) => void;
   mode: RuntimeMode;
@@ -55,6 +56,7 @@ export function Sidebar({
   selectedScenarioId,
   onSelectScenario,
   scenariosLoading,
+  hasSampleResult,
   selectedAgentId,
   onSelectAgent,
   mode,
@@ -132,11 +134,11 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => onSelectTab('triage')}
-            className={navItemClass(activeTab === 'triage')}
+            className={navItemClass(activeTab === 'triage' && !hasSampleResult)}
           >
             <ShieldAlert
               className={
-                activeTab === 'triage'
+                activeTab === 'triage' && !hasSampleResult
                   ? 'h-4 w-4 text-zinc-950 shrink-0'
                   : 'h-4 w-4 text-zinc-400 shrink-0'
               }
@@ -162,7 +164,9 @@ export function Sidebar({
               <div className="space-y-0.5 pl-1.5">
                 {scenarios.map((scenario) => {
                   const isSelected =
-                    scenario.id === selectedScenarioId && activeTab === 'triage';
+                    activeTab === 'triage' &&
+                    hasSampleResult &&
+                    scenario.id === selectedScenarioId;
                   const plain = getPlainScenario(scenario);
                   return (
                     <button

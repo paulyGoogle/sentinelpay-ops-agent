@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Loader2,
   Play,
+  Plus,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import type {
   AnalyzeResponse,
@@ -26,6 +30,10 @@ import { HitlModal } from './HitlModal';
 interface FraudTriageViewProps {
   scenarios: ScenarioItem[];
   selectedScenarioId: string | null;
+  composerMode: boolean;
+  onNewCheck: () => void;
+  onSelectExample: (scenario: ScenarioItem) => void;
+  onClearExample: () => void;
   promptOverride: string;
   onChangePromptOverride: (val: string) => void;
   onRunTriage: () => Promise<void>;
@@ -466,6 +474,10 @@ function getPlainHitlQuestion(actionName: string, status: string): string {
 export function FraudTriageView({
   scenarios,
   selectedScenarioId,
+  composerMode,
+  onNewCheck,
+  onSelectExample,
+  onClearExample,
   promptOverride,
   onChangePromptOverride,
   onRunTriage,
@@ -478,9 +490,9 @@ export function FraudTriageView({
   error,
 }: FraudTriageViewProps) {
   const [hitlModalOpen, setHitlModalOpen] = useState(false);
-  const [showCustomInput, setShowCustomInput] = useState(false);
   const [inlineNote, setInlineNote] = useState('');
   const [inlineSubmitting, setInlineSubmitting] = useState(false);
+  const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const selectedScenario =
     scenarios.find((s) => s.id === selectedScenarioId) ?? null;
@@ -554,6 +566,140 @@ export function FraudTriageView({
     }
   };
 
+  if (composerMode) {
+    const canRunComposer =
+      !isRunning && (promptOverride.trim().length > 0 || selectedScenarioId !== null);
+
+    return (
+      <div className="w-full py-10">
+        <div className="mx-auto w-full max-w-5xl px-6 space-y-10">
+          {/* Composer Header */}
+          <header className="space-y-2.5">
+            <p className="text-xs font-medium text-zinc-400">New check</p>
+            <h1 className="text-3xl font-bold tracking-tight text-zinc-950">
+              Start a new payment check
+            </h1>
+            <p className="text-sm text-zinc-600 leading-relaxed max-w-2xl">
+              Paste a flagged payment. The 5 agents will hide private numbers,
+              check fraud rules and watchlists, and ask before freezing any
+              account.
+            </p>
+          </header>
+
+          {error ? (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50/70 px-5 py-3.5 text-xs text-rose-800">
+              {error}
+            </div>
+          ) : null}
+
+          {/* Expanded Input Form */}
+          <section className="rounded-2xl border border-zinc-200 bg-white p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="payment-check-input"
+                className="text-xs font-semibold text-zinc-950"
+              >
+                Payment details or note
+              </label>
+
+              {selectedScenario && selectedPlain ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-100 text-xs font-medium text-zinc-800">
+                  <span>Example selected: {selectedPlain.shortTitle}</span>
+                  <button
+                    type="button"
+                    onClick={onClearExample}
+                    className="text-zinc-500 hover:text-zinc-950 cursor-pointer"
+                    aria-label="Clear selected example"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              ) : null}
+            </div>
+
+            <textarea
+              ref={composerInputRef}
+              id="payment-check-input"
+              rows={5}
+              value={promptOverride}
+              onChange={(e) => onChangePromptOverride(e.target.value)}
+              placeholder="Paste a flagged wire transfer, sudden overseas card burst, payment memo, or customer identifiers..."
+              className="w-full px-4 py-3 rounded-xl border border-zinc-200 bg-white text-sm text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 focus:ring-0"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="text-xs text-zinc-400">
+                Private card, SSN, and bank numbers are masked before AI runs.
+              </p>
+              <button
+                type="button"
+                disabled={!canRunComposer}
+                onClick={() => void onRunTriage()}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-zinc-950 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                {isRunning ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Running check...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Run check</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          </section>
+
+          {/* Example Cards */}
+          <section className="space-y-4">
+            <h2 className="text-sm font-semibold text-zinc-950">
+              Or start from an example
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {scenarios.slice(0, 3).map((scenario) => {
+                const plain = getPlainScenario(scenario);
+                return (
+                  <button
+                    key={scenario.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectExample(scenario);
+                      composerInputRef.current?.focus();
+                    }}
+                    className="rounded-2xl border border-zinc-200 bg-white p-5 hover:border-zinc-300 transition-colors text-left flex flex-col justify-between gap-4 cursor-pointer"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${getSeverityDotClass(
+                            scenario.severity,
+                          )}`}
+                        />
+                        <span className="text-sm font-semibold text-zinc-950">
+                          {plain.shortTitle}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">
+                        {plain.summary}
+                      </p>
+                    </div>
+
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600">
+                      <span>Use example</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full py-8 space-y-10">
       <div className="mx-auto w-full max-w-5xl px-6 space-y-8">
@@ -573,21 +719,22 @@ export function FraudTriageView({
             ) : null}
 
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-              {headerPlain?.title ?? 'Payment Check'}
+              {headerPlain?.title ?? 'Custom Payment Check'}
             </h1>
             <p className="text-sm text-zinc-600 leading-relaxed">
               {headerPlain?.summary ??
-                'Choose a sample case in the left sidebar to inspect fraud risk and approve next steps.'}
+                'Review of your custom payment details across the 5-agent safety pipeline.'}
             </p>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => setShowCustomInput((prev) => !prev)}
-              className="text-xs font-medium text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer"
+              onClick={onNewCheck}
+              className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer"
             >
-              {showCustomInput ? 'Hide custom input' : 'Customize input'}
+              <Plus className="w-3.5 h-3.5" />
+              <span>New check</span>
             </button>
 
             <button
@@ -597,25 +744,10 @@ export function FraudTriageView({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-950 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
             >
               <Play className="w-3 h-3 fill-current" />
-              <span>
-                {isRunning ? 'Checking...' : analysis ? 'Re-run' : 'Check Payment'}
-              </span>
+              <span>{isRunning ? 'Checking...' : 'Re-run'}</span>
             </button>
           </div>
         </div>
-
-        {showCustomInput ? (
-          <div className="pt-2 space-y-2 max-w-2xl">
-            <textarea
-              id="custom-memo-prompt"
-              rows={2}
-              value={promptOverride}
-              onChange={(e) => onChangePromptOverride(e.target.value)}
-              placeholder="Optional: test a custom payment note, fake card/SSN numbers, or a hidden override instruction..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 text-xs font-mono text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:bg-white"
-            />
-          </div>
-        ) : null}
       </header>
 
       {error ? (
