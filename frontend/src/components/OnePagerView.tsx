@@ -181,8 +181,8 @@ export function OnePagerView({
           </div>
         </section>
 
-        <section className="max-w-5xl mx-auto px-5 pb-14 space-y-4">
-          <div className="space-y-1">
+        <section className="w-full px-6 lg:px-10 pb-14 space-y-4">
+          <div className="mx-auto w-full max-w-5xl space-y-1">
             <h2 className="text-xl font-semibold tracking-tight text-zinc-950">
               How the 5-Agent Team Flows
             </h2>

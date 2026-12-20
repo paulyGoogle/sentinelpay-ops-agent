@@ -211,12 +211,7 @@ export function Sidebar({
                 >
                   <span>{ag.label}</span>
                   {ag.parallel ? (
-                    <span
-                      className="text-[10px] font-mono text-zinc-400"
-                      title="Runs in parallel"
-                    >
-                      ∥
-                    </span>
+                    <span className="text-[10px] text-zinc-400">parallel</span>
                   ) : null}
                 </button>
               );

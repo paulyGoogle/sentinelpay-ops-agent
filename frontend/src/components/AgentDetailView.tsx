@@ -145,9 +145,9 @@ export function AgentDetailView({
     safeIndex < AGENT_SPECS.length - 1 ? AGENT_SPECS[safeIndex + 1] : null;
 
   return (
-    <div className="w-full px-6 lg:px-10 py-8 space-y-8">
+    <div className="w-full py-8 space-y-8">
       {/* 1. Borderless Header */}
-      <header className="pb-6 border-b border-zinc-100 flex flex-wrap items-end justify-between gap-4">
+      <header className="mx-auto w-full max-w-5xl px-6 pb-6 border-b border-zinc-100 flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs font-medium text-zinc-400">
             {agent.orderLabel} · {agent.executionMode} · {agent.modelTier}
@@ -170,8 +170,8 @@ export function AgentDetailView({
         </button>
       </header>
 
-      {/* 2. Flow Diagram */}
-      <section className="space-y-2.5">
+      {/* 2. Full-Width Flow Diagram */}
+      <section className="w-full px-6 lg:px-10 space-y-2.5">
         <h2 className="text-xs font-semibold text-zinc-950">
           Where this agent sits in the workflow
         </h2>
@@ -183,7 +183,7 @@ export function AgentDetailView({
       </section>
 
       {/* 3. How It's Built Card */}
-      <section className="space-y-2.5">
+      <section className="mx-auto w-full max-w-5xl px-6 space-y-2.5">
         <h2 className="text-xs font-semibold text-zinc-950">
           How it&apos;s built
         </h2>
@@ -243,7 +243,7 @@ export function AgentDetailView({
       </section>
 
       {/* 4. Prev / Next Navigation Footer */}
-      <footer className="pt-4 border-t border-zinc-100 flex items-center justify-between gap-4">
+      <footer className="mx-auto w-full max-w-5xl px-6 pt-4 border-t border-zinc-100 flex items-center justify-between gap-4">
         {prevAgent ? (
           <button
             type="button"

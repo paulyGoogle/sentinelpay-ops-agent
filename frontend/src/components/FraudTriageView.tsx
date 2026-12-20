@@ -555,9 +555,10 @@ export function FraudTriageView({
   };
 
   return (
-    <div className="space-y-8">
-      {/* ZONE 1: Borderless Header */}
-      <header className="pb-6 border-b border-zinc-100 space-y-4">
+    <div className="w-full py-8 space-y-10">
+      <div className="mx-auto w-full max-w-5xl px-6 space-y-8">
+        {/* ZONE 1: Borderless Header */}
+        <header className="pb-6 border-b border-zinc-100 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
             {headerScenario ? (
@@ -747,17 +748,20 @@ export function FraudTriageView({
           </p>
         </section>
       )}
+      </div>
 
-      {/* ZONE 2: Compact Horizontal 1-Row 5-Agent Flow Strip */}
-      <PipelineStrip
-        steps={analysis?.agent_steps ?? []}
-        isRunning={isRunning}
-        hitlPending={hitl?.status === 'PENDING_CONFIRMATION'}
-      />
+      {/* ZONE 2: Full-Width Live 5-Agent Flowchart */}
+      <div className="w-full px-6 lg:px-10">
+        <PipelineStrip
+          steps={analysis?.agent_steps ?? []}
+          isRunning={isRunning}
+          hitlPending={hitl?.status === 'PENDING_CONFIRMATION'}
+        />
+      </div>
 
       {/* ZONE 3: Key Findings + Collapsed Technical Details */}
       {analysis ? (
-        <div className="space-y-4">
+        <div className="mx-auto w-full max-w-5xl px-6 space-y-4">
           <section className="space-y-2.5">
             <h2 className="text-xs font-semibold text-zinc-950">
               Key findings

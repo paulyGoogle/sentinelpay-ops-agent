@@ -223,7 +223,7 @@ export function AgentFlowDiagram({
       <div className="bg-zinc-50/50 bg-[radial-gradient(#e4e4e7_1px,transparent_1px)] [background-size:18px_18px] px-4 py-5 sm:px-6 sm:py-6">
         <svg
           viewBox="0 0 1160 310"
-          className="block h-auto w-full select-none"
+          className="w-full h-auto block select-none"
           role="img"
           aria-label="5-Agent Payment Protection Flowchart"
         >

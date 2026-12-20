@@ -358,35 +358,35 @@ export function App() {
                   onSelectAgent={handleSelectAgent}
                   onRunSampleCase={handleTriageFirstAlert}
                 />
+              ) : activeTab === 'home' ? (
+                <DashboardHomeView
+                  mode={runtimeStatus.mode}
+                  scenarios={scenarios}
+                  scenariosLoading={scenariosLoading}
+                  analysis={analysis}
+                  hitlDecision={hitlDecision}
+                  onTriageScenario={handleSelectScenario}
+                  onTriageFirstAlert={handleTriageFirstAlert}
+                  onSelectTab={handleSelectTab}
+                />
+              ) : activeTab === 'triage' ? (
+                <FraudTriageView
+                  scenarios={scenarios}
+                  selectedScenarioId={selectedScenarioId}
+                  promptOverride={promptOverride}
+                  onChangePromptOverride={setPromptOverride}
+                  onRunTriage={() => handleRunTriage()}
+                  isRunning={isRunning}
+                  analysis={analysis}
+                  hitlDecision={hitlDecision}
+                  onSubmitHitlDecision={handleSubmitHitlDecision}
+                  fastModel={runtimeStatus.fast_model}
+                  proModel={runtimeStatus.pro_model}
+                  error={triageError}
+                />
               ) : (
-                <div className="max-w-5xl mx-auto px-6 py-8">
-                  {activeTab === 'home' ? (
-                    <DashboardHomeView
-                      mode={runtimeStatus.mode}
-                      scenarios={scenarios}
-                      scenariosLoading={scenariosLoading}
-                      analysis={analysis}
-                      hitlDecision={hitlDecision}
-                      onTriageScenario={handleSelectScenario}
-                      onTriageFirstAlert={handleTriageFirstAlert}
-                      onSelectTab={handleSelectTab}
-                    />
-                  ) : activeTab === 'triage' ? (
-                    <FraudTriageView
-                      scenarios={scenarios}
-                      selectedScenarioId={selectedScenarioId}
-                      promptOverride={promptOverride}
-                      onChangePromptOverride={setPromptOverride}
-                      onRunTriage={() => handleRunTriage()}
-                      isRunning={isRunning}
-                      analysis={analysis}
-                      hitlDecision={hitlDecision}
-                      onSubmitHitlDecision={handleSubmitHitlDecision}
-                      fastModel={runtimeStatus.fast_model}
-                      proModel={runtimeStatus.pro_model}
-                      error={triageError}
-                    />
-                  ) : activeTab === 'observability' ? (
+                <div className="mx-auto w-full max-w-5xl px-6 py-8">
+                  {activeTab === 'observability' ? (
                     <ObservabilityView
                       traceId={analysis?.trace_id ?? null}
                       piiReport={analysis?.pii_redaction_report ?? null}

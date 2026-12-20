@@ -12,7 +12,8 @@ import type {
   RuntimeMode,
   ScenarioItem,
 } from '../types';
-import { getPlainScenario, getPlainSeverityLabel } from '../utils/plainLabels';
+import { getPlainScenario } from '../utils/plainLabels';
+import { AgentFlowDiagram } from './AgentFlowDiagram';
 
 interface DashboardHomeViewProps {
   mode: RuntimeMode;
@@ -49,28 +50,28 @@ const WORKSPACE_GUIDE: {
     id: 'triage',
     title: 'Payment Check',
     description:
-      'Check a flagged payment, see why it looks risky, and approve or reject any account freeze.',
+      'Review a flagged payment, see why it looks risky, and approve or reject freezes.',
     icon: ShieldAlert,
   },
   {
     id: 'observability',
     title: 'Agent Activity & Privacy',
     description:
-      'See every step the AI agents took, how long it took, and proof that private numbers were masked.',
+      'Inspect every agent step, timing, and proof that private numbers were masked.',
     icon: Activity,
   },
   {
     id: 'memory',
     title: 'Past Cases & Memory',
     description:
-      'Search past fraud cases and read short summaries of what the AI learned.',
+      'Search past fraud cases and browse rolling session summaries.',
     icon: Database,
   },
   {
     id: 'documentation',
     title: 'Documentation',
     description:
-      'Read the plain-English user guide, technical architecture, and walkthrough.',
+      'Read the user guide, 5-agent architecture, and 3-minute demo script.',
     icon: BookOpen,
   },
 ];
@@ -95,9 +96,9 @@ export function DashboardHomeView({
   const maskedCount = analysis?.pii_redaction_report?.redactions_count ?? 0;
 
   return (
-    <div className="space-y-10">
-      {/* Centered Hero on White Canvas */}
-      <section className="text-center max-w-2xl mx-auto pt-4 space-y-5">
+    <div className="w-full py-10 space-y-10">
+      {/* 1. Hero */}
+      <section className="mx-auto w-full max-w-5xl px-6 space-y-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100/80 text-xs font-medium text-zinc-600">
           <span
             className={
@@ -112,45 +113,38 @@ export function DashboardHomeView({
           </span>
         </div>
 
-        <div className="space-y-2.5">
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950">
-            SentinelPay Ops Command Center
+        <div className="space-y-2">
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-950">
+            SentinelPay Ops
           </h1>
-          <p className="text-sm text-zinc-600 leading-relaxed">
-            Pick a flagged payment below to inspect fraud risk, confirm private
-            customer data is masked, and approve or reject next steps.
+          <p className="text-sm text-zinc-600 leading-relaxed max-w-2xl">
+            Five AI agents review flagged payments, mask private data, and pause
+            freezes for your approval.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+        <div className="pt-1">
           <button
             type="button"
             onClick={onTriageFirstAlert}
             disabled={scenarios.length === 0}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-950 text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50 transition-colors cursor-pointer"
           >
-            <span>Check First Alert</span>
+            <span>Run a sample case</span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectTab('onepager')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zinc-100 text-zinc-800 text-xs font-medium hover:bg-zinc-200/70 transition-colors cursor-pointer"
-          >
-            <span>View 1-Pager</span>
           </button>
         </div>
       </section>
 
-      {/* At a glance */}
-      <section className="space-y-3">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+      {/* 2. At a glance */}
+      <section className="mx-auto w-full max-w-5xl px-6">
+        <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400 mb-3">
           At a glance
-        </p>
-        <div className="rounded-2xl border border-zinc-200/80 bg-white grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-zinc-100 overflow-hidden">
-          <div className="p-5 space-y-1">
+        </h2>
+        <div className="grid grid-cols-2 divide-y divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0 overflow-hidden">
+          <div className="px-5 py-4 space-y-1">
             <p className="text-xs text-zinc-500">Alerts Ready</p>
-            <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
+            <p className="text-2xl font-semibold tracking-tight tabular-nums text-zinc-950">
               {scenariosLoading ? '—' : scenarios.length}
             </p>
             <p className="text-[11px] text-zinc-400">
@@ -158,9 +152,9 @@ export function DashboardHomeView({
             </p>
           </div>
 
-          <div className="p-5 space-y-1">
+          <div className="px-5 py-4 space-y-1">
             <p className="text-xs text-zinc-500">Waiting for Approval</p>
-            <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
+            <p className="text-2xl font-semibold tracking-tight tabular-nums text-zinc-950">
               {pendingApprovalCount}
             </p>
             <p className="text-[11px] text-zinc-400">
@@ -170,9 +164,9 @@ export function DashboardHomeView({
             </p>
           </div>
 
-          <div className="p-5 space-y-1">
+          <div className="px-5 py-4 space-y-1">
             <p className="text-xs text-zinc-500">Private Data Masked</p>
-            <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
+            <p className="text-2xl font-semibold tracking-tight tabular-nums text-zinc-950">
               {maskedCount}
             </p>
             <p className="text-[11px] text-zinc-400">
@@ -182,9 +176,9 @@ export function DashboardHomeView({
             </p>
           </div>
 
-          <div className="p-5 space-y-1">
+          <div className="px-5 py-4 space-y-1">
             <p className="text-xs text-zinc-500">Quality Checks</p>
-            <p className="text-2xl font-semibold tracking-tight text-zinc-950 font-mono">
+            <p className="text-2xl font-semibold tracking-tight tabular-nums text-zinc-950">
               10/10
             </p>
             <p className="text-[11px] text-zinc-400">
@@ -194,19 +188,18 @@ export function DashboardHomeView({
         </div>
       </section>
 
-      {/* Focus now */}
-      <section className="space-y-3">
-        <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+      {/* 3. Focus now */}
+      <section className="mx-auto w-full max-w-5xl px-6">
+        <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400 mb-3">
           Focus now
-        </p>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        </h2>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
           {/* Left: Sample cases to test */}
-          <div className="rounded-2xl border border-zinc-200/80 bg-white overflow-hidden">
+          <div className="lg:col-span-7 rounded-2xl border border-zinc-200/80 bg-white overflow-hidden">
             <div className="px-5 py-3.5 border-b border-zinc-100 flex items-center justify-between">
-              <h2 className="text-xs font-semibold text-zinc-950">
+              <h3 className="text-xs font-semibold text-zinc-950">
                 Sample cases to test
-              </h2>
+              </h3>
               <span className="text-[11px] text-zinc-400">1-click run</span>
             </div>
 
@@ -229,27 +222,24 @@ export function DashboardHomeView({
                       key={scenario.id}
                       type="button"
                       onClick={() => onTriageScenario(scenario.id)}
-                      className="w-full text-left px-5 py-4 hover:bg-zinc-50/80 transition-colors flex items-center justify-between gap-4 cursor-pointer"
+                      className="w-full text-left px-5 py-4 hover:bg-zinc-50/80 transition-colors flex items-start justify-between gap-4 cursor-pointer"
                     >
                       <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2">
                           <span
                             className={`w-2 h-2 rounded-full shrink-0 ${getSeverityDotClass(
                               scenario.severity,
                             )}`}
                           />
                           <span className="text-xs font-semibold text-zinc-950">
-                            {plain.title}
-                          </span>
-                          <span className="text-[11px] text-zinc-400 shrink-0">
-                            {getPlainSeverityLabel(scenario.severity)}
+                            {plain.shortTitle}
                           </span>
                         </div>
                         <p className="text-xs text-zinc-500 leading-relaxed pl-4">
                           {plain.summary}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 shrink-0 mt-0.5">
                         <span>Run</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
@@ -261,12 +251,11 @@ export function DashboardHomeView({
           </div>
 
           {/* Right: Inside this workspace */}
-          <div className="rounded-2xl border border-zinc-200/80 bg-white overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-zinc-100 flex items-center justify-between">
-              <h2 className="text-xs font-semibold text-zinc-950">
+          <div className="lg:col-span-5 rounded-2xl border border-zinc-200/80 bg-white overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-zinc-100">
+              <h3 className="text-xs font-semibold text-zinc-950">
                 Inside this workspace
-              </h2>
-              <span className="text-[11px] text-zinc-400">4 views</span>
+              </h3>
             </div>
 
             <div className="divide-y divide-zinc-100">
@@ -297,6 +286,14 @@ export function DashboardHomeView({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* 4. How the 5 agents work (Full Width) */}
+      <section className="w-full px-6 lg:px-10 space-y-3">
+        <h2 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+          How the 5 agents work
+        </h2>
+        <AgentFlowDiagram variant="architecture" />
       </section>
     </div>
   );
