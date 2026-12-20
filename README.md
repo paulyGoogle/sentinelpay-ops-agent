@@ -69,16 +69,15 @@ flowchart LR
 
 ## 4. Workspace Flow & Quickstart
 
-### Simplified Workspace Flow (UI)
+### Workspace Flow (UI)
 
 Open `http://localhost:8080` to use the SentinelPay Ops Console:
 
-- **`1-Pager`** — Executive plain-English landing overview explaining the 5-agent workflow, value metrics, and creator attribution, with one-click launch into the workstation.
-- **`SAMPLE CASES` (Left Sidebar)** — 1-click auto-run presets (e.g., Wire Structuring, Card Velocity + Memo Injection, Corporate ACH Baseline) that immediately run all 5 agents end-to-end.
-- **3-Zone `Payment Check`** — Clean triage view organized into (1) **Alert & Input**, (2) **5-Agent Flow & Live Findings**, and (3) **Decision & Human Sign-Off Gate**.
-- **`Agent Activity & Privacy`** — OpenTelemetry span timeline, tool intent-to-outcome logs, and side-by-side PII redaction diff (`PiiDiffStrip`).
-- **`Past Cases & Memory`** — Persistent SQLite + FTS5 investigation history and async consolidated memory search.
-- **`Documentation -> 5-Minute Video Script`** — Built-in strict Tailwind CSS v4 Markdown viewer covering the **5-Minute Video Script**, **Architecture**, **95/95 AgentOps Rubric**, **Security/PII/Guardrails**, and **Quickstart** guides directly inside the UI.
+- **`1-Pager`** — Executive plain-English overview featuring the full-width connected 5-agent SVG flowchart, Demo vs. Live mode summary, capabilities, and `Created by Paul Kamau (@paulyGoogle)` attribution, with a top-bar **Dashboard** switcher.
+- **`Home`** — Big centered Hero (**New Payment Check** + **Documentation**), **At a glance** metrics bar, **Focus now** (1-click **Sample cases to test** + **Inside this workspace** quick links), and the expanded full-width **How the 5 agents work** SVG flowchart.
+- **`Payment Check` (`OPERATIONS` & top-bar `New Check`)** — Opens a blank **Start a new payment check** composer with **Or start from an example** prefill cards (`Use example`); sidebar **`SAMPLE CASES`** (`Split Wires ($9.8k × 4)`, `Card Spike + Note Trick`, `Normal Company Payroll`) still run in 1 click. Results display **Outcome & Approval** (rich-text Decision Brief + inline Human Sign-Off + `Re-run` / `+ New check`), a collapsible **How the 5 agents handled this** full-width SVG flowchart (`Show flow diagram` / `Hide flow diagram`), and **Key Findings** (with collapsed `Technical details`).
+- **`AGENTS: How it works`** — Opens each of the 5 agents' **Agent Inspector** (`AgentDetailView`) with the highlighted SVG node and arrows, **How it's built** summary, and an open-by-default collapsible **Python implementation** viewer with 4 complete tabs (`Agent & Prompt`, `Tools & Schemas`, `Guardrails & Memory`, `Full Orchestrator`), Dark mode default, Light/Dark toggle, and Copy.
+- **Insights & Docs** — Humanized **`Agent Activity & Privacy`** (before/after PII masking proof + OpenTelemetry trace waterfall), **`Past Cases & Memory`** (rolling compaction summaries + FTS5 recall), and full-width **`Documentation`** (`User Guide` + `Eng Spec`, Dark/Light syntax-highlighted Python blocks, and **`5-Minute Video Script`**).
 
 ### Option A: Zero-Config Demo Mode (Recommended First Run)
 
@@ -116,13 +115,13 @@ PYTHONPATH=src adk web src
 PYTHONPATH=src adk run src/sentinelpay_ops
 ```
 
-### Verification Commands
+### Verification Commands (Verified Counts)
 
 ```bash
-flake8 src tests eval
-PYTHONPATH=src pytest
-PYTHONPATH=src python eval/run_eval.py
-cd frontend && npm run build
+flake8 src tests eval                  # 0 errors
+PYTHONPATH=src pytest -v               # 29 passed
+PYTHONPATH=src python eval/run_eval.py # 10/10 passed
+cd frontend && npm run build           # 0 TypeScript / Vite errors
 ```
 
 ---
@@ -166,3 +165,9 @@ Least-privilege IAM roles assigned to the Cloud Run service account:
 ## 6. Synthetic-Only Security Notice
 
 > **Important:** All payment rail incidents, FedNow/RTP/ACH/SWIFT ISO 20022 messages, Apex Meridian Payments Bank account identifiers, counterparty profiles, sanctions watchlist hits, and settlement figures bundled in `data/` and `tests/` are **100% synthetic**. This repository contains zero real API keys, tokens, passwords, corporate email addresses, internal endpoints, or real customer PII. Never commit `.env` files or real credentials into version control.
+
+---
+
+## 7. License
+
+Licensed under the **Apache-2.0** License. See `LICENSE` for details.

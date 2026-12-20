@@ -390,8 +390,8 @@ export function PythonCodeBlock({ code, filePath }: PythonCodeBlockProps) {
       <div
         className={
           isDark
-            ? 'bg-zinc-950 text-zinc-100 overflow-x-auto py-3 font-mono text-xs leading-6'
-            : 'bg-zinc-50/70 overflow-x-auto py-3 font-mono text-xs leading-6'
+            ? 'max-h-[560px] overflow-auto bg-zinc-950 text-zinc-100 py-3 font-mono text-xs leading-6'
+            : 'max-h-[560px] overflow-auto bg-zinc-50/70 py-3 font-mono text-xs leading-6'
         }
       >
         <div className="min-w-max">
