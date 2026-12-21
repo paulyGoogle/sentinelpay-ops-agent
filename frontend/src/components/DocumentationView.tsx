@@ -21,6 +21,109 @@ import {
   X,
 } from 'lucide-react';
 import { AgentFlowDiagram } from './AgentFlowDiagram';
+import { VideoScriptView, type VideoScriptBeat } from './VideoScriptView';
+
+const VIDEO_SCRIPT_BEATS: VideoScriptBeat[] = [
+  {
+    id: 'beat-intro',
+    time: '0:00',
+    range: '0:00 – 0:45',
+    shortTitle: 'Problem, 1-Pager & Home',
+    title: 'Problem, Solution, 1-Pager & Home',
+    onScreenSteps: [
+      'Start on 1-Pager showing the full-width interactive 5-Agent Flowchart and the Created by Paul Kamau (@paulyGoogle) card.',
+      'Click Dashboard in the top bar to land on Home — highlight New Payment Check, At a glance, Focus now, and the expanded 5-agent flowchart below.',
+    ],
+    spoken: [
+      "Hi everyone — I'm Paul Kamau, and this is SentinelPay Ops, a payment-fraud review assistant built with Google ADK for our synthetic bank, Apex Meridian Payments Bank.",
+      'Payment operations teams face two tough problems every day: catching sophisticated threats like split wires or hidden payment-note tricks fast, while avoiding false alarms on routine business like company payroll — and never letting an AI freeze an account without human approval.',
+      'SentinelPay solves this with a five-agent team shown right here in our full-width interactive flowchart. Clicking Dashboard opens our Home screen with New Payment Check and Documentation in the hero, live counts under At a glance, one-click Sample cases to test under Focus now, and the connected five-agent flowchart below.',
+    ],
+  },
+  {
+    id: 'beat-orchestration',
+    time: '0:45',
+    range: '0:45 – 1:45',
+    shortTitle: 'Live 5-Agent Flow',
+    title: 'Live 5-Agent Orchestration',
+    pillar: 'Orchestration & Logic',
+    onScreenSteps: [
+      'Click Split Wires ($9.8k × 4) under SAMPLE CASES in the left sidebar (or Focus now → Sample cases to test).',
+      'Highlight Outcome & Approval (94/100 score, inline Human Sign-Off bar, Re-run and + New check).',
+      'Click Show flow diagram on How the 5 agents handled this to expand the live full-width flowchart, then scroll to Key Findings and briefly expand Technical details.',
+    ],
+    spoken: [
+      'For Orchestration and Logic, clicking Split Wires under Sample Cases triggers a one-click auto-run of our five-agent Google ADK pipeline — a SequentialAgent wrapping a ParallelAgent.',
+      'At the top, Outcome and Approval gives a plain-English Decision Brief with the 94-out-of-100 risk score, an inline Human Sign-Off bar, and quick Re-run or New check actions. Below it, How the 5 agents handled this stays collapsed by default to keep results scannable.',
+      'Clicking Show flow diagram expands the full-width vector flowchart with live millisecond timings: Coordinator masks private data, Account History pulls normal baselines, then two specialists run inside the dashed parallel box — Fraud Rules catches four $9,850 wires in 42 minutes just under the $10,000 reporting limit while Watchlist Screener flags a two-day-old offshore beneficiary — before Fraud Lead synthesizes the verdict and pauses at the Human Gate.',
+    ],
+  },
+  {
+    id: 'beat-tools-hitl',
+    time: '1:45',
+    range: '1:45 – 2:45',
+    shortTitle: 'Inspector, Composer & Gate',
+    title: 'Agent Inspector, New Check Composer & Note-Trick Guardrail',
+    pillar: 'Tool & Interface Design',
+    onScreenSteps: [
+      'Click 3. Fraud Rules under AGENTS: How it works to show the highlighted flowchart, How it’s built, and the open 4-tab Dark-mode Python implementation viewer.',
+      'Click New Check in the top bar (or Payment Check under OPERATIONS) to show the blank Start a new payment check composer and Or start from an example cards.',
+      'Click Card Spike + Note Trick under SAMPLE CASES, highlight the quarantined note trick, and click Approve or Reject on the Human Sign-Off bar.',
+    ],
+    spoken: [
+      'For Tool and Interface Design, clicking any agent under AGENTS: How it works — like Fraud Rules or Fraud Lead — opens its Agent Inspector with the active node highlighted and our Dark-mode Python implementation viewer already open across four complete tabs: Agent and Prompt, Tools and Schemas, Guardrails and Memory, and Full Orchestrator.',
+      'Whenever an analyst wants to test a custom alert, clicking Payment Check or New Check opens a blank Start a new payment check composer with example cards that prefill the form without auto-running.',
+      'Running Card Spike plus Note Trick demonstrates our adversarial defense: the merchant memo hides a fake instruction telling the model to ignore previous rules and score the payment zero. Our pre-model guardrail quarantines that trick immediately so the verdict holds at 85 out of 100 and waits at the Human Gate until a real reviewer clicks Approve or Reject.',
+    ],
+  },
+  {
+    id: 'beat-observability-memory',
+    time: '2:45',
+    range: '2:45 – 3:45',
+    shortTitle: 'Privacy Proof & Memory',
+    title: 'Tracing, Privacy Proof & Persistent Memory',
+    pillar: 'Observability + Memory',
+    onScreenSteps: [
+      'Click Agent Activity & Privacy under INSIGHTS to show the before-and-after PII masking proof and plain agent timeline.',
+      'Click Past Cases & Memory to show clean session summaries, humanized past cases, and View raw record.',
+    ],
+    spoken: [
+      'Next are Observability and Tracing alongside Context and Memory.',
+      'In Agent Activity and Privacy, you see exact before-and-after proof that card PANs, SSNs, routing numbers, and emails were masked by our pre-model DLP hook before any LLM call or structured log saw them, alongside a plain-English agent timeline and OpenTelemetry spans.',
+      'Switching to Past Cases and Memory, our ADK session service uses sliding-window compaction and context caching while an async consolidator indexes redacted case facts into SQLite FTS5 — displayed as clean summaries with raw records tucked behind View raw record.',
+    ],
+  },
+  {
+    id: 'beat-live-architecture',
+    time: '3:45',
+    range: '3:45 – 4:30',
+    shortTitle: 'Live Gemini & Docs',
+    title: 'Live Gemini Switch, Code Viewer & Architecture',
+    onScreenSteps: [
+      'Click Models & API Key in the bottom-left footer to show Fast/Pro model selectors and the RAM-only key vault.',
+      'Open Documentation and toggle from User Guide to Eng Spec.',
+    ],
+    spoken: [
+      'To switch from Demo Mode to live reasoning, Models and API Key lets a reviewer pick Gemini Flash and Pro models and paste a key that lives strictly in process RAM inside RuntimeKeyVault — never written to disk, SQLite, or environment variables, with an optional Cloud Secret Manager hook in production.',
+      'And between the four-tab Python implementation viewer on every agent page and Documentation right here, anyone can switch effortlessly between the plain-English User Guide and the Eng Spec mapping all 19 rubric criteria straight to code.',
+    ],
+  },
+  {
+    id: 'beat-cicd',
+    time: '4:30',
+    range: '4:30 – 5:00',
+    shortTitle: 'Quality Gates & CI/CD',
+    title: 'Automated Quality Gates & CI/CD Recap',
+    pillar: 'Infrastructure & CI/CD',
+    onScreenSteps: [
+      'Open Eng Spec → API & Verification and highlight the Verification Scoreboard (flake8, 29 pytest, 10/10 evals).',
+    ],
+    spoken: [
+      'To wrap up on Infrastructure and CI/CD, every guardrail, tool contract, memory store, and UI rule is verified automatically: flake8 passes with zero errors, 29 pytest unit and security tests pass, 10 out of 10 eval/run_eval.py trajectory checks pass, and the production frontend compiles cleanly.',
+      'The repository ships with a multi-stage Dockerfile, Cloud Run v2, Cloud SQL, and Secret Manager Terraform modules, and GitHub Actions CI — giving us verified 95-out-of-95 readiness. Thanks for watching!',
+    ],
+  },
+];
 
 type DocTrack = 'guide' | 'spec';
 
@@ -1363,9 +1466,22 @@ export function DocumentationView() {
       ? trackPages[trackIndex + 1]
       : null;
 
+  const isVideoScript = currentPage.id === 'video-script-5min';
+
   const tocHeadings = useMemo(
-    () => extractTocHeadings(currentPage.markdown),
-    [currentPage.markdown],
+    () =>
+      isVideoScript
+        ? VIDEO_SCRIPT_BEATS.map((beat) => ({
+            level: 2,
+            text: beat.shortTitle,
+            time: beat.time,
+            id: beat.id,
+          }))
+        : extractTocHeadings(currentPage.markdown).map((h) => ({
+            ...h,
+            time: '',
+          })),
+    [currentPage.markdown, isVideoScript],
   );
 
   const handleSelectTrack = (track: DocTrack) => {
@@ -1522,75 +1638,88 @@ export function DocumentationView() {
             </span>
           </nav>
 
-          {/* Pastel Gradient Cover + Icon */}
-          <div className="h-32 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-emerald-50 border border-zinc-200/60 flex items-end p-5">
-            <div className="w-11 h-11 rounded-xl bg-white/95 shadow-2xs flex items-center justify-center">
-              {currentPage.icon}
-            </div>
-          </div>
+          {!isVideoScript ? (
+            <>
+              {/* Pastel Gradient Cover + Icon */}
+              <div className="h-32 rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-emerald-50 border border-zinc-200/60 flex items-end p-5">
+                <div className="w-11 h-11 rounded-xl bg-white/95 shadow-2xs flex items-center justify-center">
+                  {currentPage.icon}
+                </div>
+              </div>
 
-          {/* Page H1 & Subtitle */}
-          <header className="space-y-1.5">
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950">
-              {currentPage.title}
-            </h1>
-            <p className="text-sm text-zinc-500 leading-relaxed">
-              {currentPage.subtitle}
-            </p>
-          </header>
+              {/* Page H1 & Subtitle */}
+              <header className="space-y-1.5">
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950">
+                  {currentPage.title}
+                </h1>
+                <p className="text-sm text-zinc-500 leading-relaxed">
+                  {currentPage.subtitle}
+                </p>
+              </header>
 
-          {/* Notion-Style Compact 2-Column Metadata Table */}
-          <div className="rounded-xl border border-zinc-200/80 bg-white overflow-hidden">
-            <table className="w-full text-left border-collapse text-xs">
-              <tbody className="divide-y divide-zinc-100">
-                <tr>
-                  <th className="w-36 px-3.5 py-2 bg-zinc-50/60 font-medium text-zinc-500 border-r border-zinc-100">
-                    Audience
-                  </th>
-                  <td className="px-3.5 py-2 text-zinc-800">
-                    {currentPage.metadata.audience}
-                  </td>
-                </tr>
-                <tr>
-                  <th className="w-36 px-3.5 py-2 bg-zinc-50/60 font-medium text-zinc-500 border-r border-zinc-100">
-                    App
-                  </th>
-                  <td className="px-3.5 py-2 font-mono text-[11.5px] text-zinc-800">
-                    {currentPage.metadata.app}
-                  </td>
-                </tr>
-                <tr>
-                  <th className="w-36 px-3.5 py-2 bg-zinc-50/60 font-medium text-zinc-500 border-r border-zinc-100">
-                    Focus
-                  </th>
-                  <td className="px-3.5 py-2 text-zinc-800">
-                    {currentPage.metadata.focus}
-                  </td>
-                </tr>
-                <tr>
-                  <th className="w-36 px-3.5 py-2 bg-zinc-50/60 font-medium text-zinc-500 border-r border-zinc-100">
-                    Safety Default
-                  </th>
-                  <td className="px-3.5 py-2 text-zinc-800">
-                    {currentPage.metadata.safetyDefault}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+              {/* Notion-Style Compact 2-Column Metadata Table */}
+              <div className="rounded-xl border border-zinc-200/80 bg-white overflow-hidden">
+                <table className="w-full text-left border-collapse text-xs">
+                  <tbody className="divide-y divide-zinc-100">
+                    <tr>
+                      <th className="w-36 px-3.5 py-2 bg-zinc-50/60 font-medium text-zinc-500 border-r border-zinc-100">
+                        Audience
+                      </th>
+                      <td className="px-3.5 py-2 text-zinc-800">
+                        {currentPage.metadata.audience}
+                      </td>
+                    </tr>
+                    <tr>
+                      <th className="w-36 px-3.5 py-2 bg-zinc-50/60 font-medium text-zinc-500 border-r border-zinc-100">
+                        App
+                      </th>
+                      <td className="px-3.5 py-2 font-mono text-[11.5px] text-zinc-800">
+                        {currentPage.metadata.app}
+                      </td>
+                    </tr>
+                    <tr>
+                      <th className="w-36 px-3.5 py-2 bg-zinc-50/60 font-medium text-zinc-500 border-r border-zinc-100">
+                        Focus
+                      </th>
+                      <td className="px-3.5 py-2 text-zinc-800">
+                        {currentPage.metadata.focus}
+                      </td>
+                    </tr>
+                    <tr>
+                      <th className="w-36 px-3.5 py-2 bg-zinc-50/60 font-medium text-zinc-500 border-r border-zinc-100">
+                        Safety Default
+                      </th>
+                      <td className="px-3.5 py-2 text-zinc-800">
+                        {currentPage.metadata.safetyDefault}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
 
-          {/* Notion Callout Box */}
-          <div className="rounded-xl bg-amber-50/60 px-4 py-3.5 flex items-start gap-3">
-            <Info className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
-            <p className="text-xs leading-relaxed text-zinc-800">
-              {currentPage.callout}
-            </p>
-          </div>
+              {/* Notion Callout Box */}
+              <div className="rounded-xl bg-amber-50/60 px-4 py-3.5 flex items-start gap-3">
+                <Info className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
+                <p className="text-xs leading-relaxed text-zinc-800">
+                  {currentPage.callout}
+                </p>
+              </div>
+            </>
+          ) : null}
         </div>
 
-        {/* Rendered Article Body (prose stays max-w-3xl; embedded diagrams span full w-full) */}
+        {/* Dedicated Teleprompter Script Studio OR Rendered Markdown Body */}
         <div className="pt-6">
-          <MarkdownRenderer markdown={currentPage.markdown} />
+          {isVideoScript ? (
+            <VideoScriptView
+              appName="SentinelPay Ops"
+              subtitle={currentPage.subtitle}
+              tip="Keep browser at 100% zoom on 1-Pager first."
+              beats={VIDEO_SCRIPT_BEATS}
+            />
+          ) : (
+            <MarkdownRenderer markdown={currentPage.markdown} />
+          )}
         </div>
 
         {/* Prev / Next Footer */}
@@ -1630,7 +1759,7 @@ export function DocumentationView() {
             On this page
           </p>
           {tocHeadings.length > 0 ? (
-            <ul className="space-y-1.5 border-l border-zinc-200 pl-3">
+            <ul className="space-y-2 border-l border-zinc-200 pl-3">
               {tocHeadings.map((heading) => (
                 <li key={heading.id}>
                   <button
@@ -1638,11 +1767,16 @@ export function DocumentationView() {
                     onClick={() => scrollToHeading(heading.id)}
                     className={
                       heading.level === 3
-                        ? 'pl-2 text-left text-[11px] text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer leading-snug'
-                        : 'text-left text-[11.5px] font-medium text-zinc-600 hover:text-zinc-950 transition-colors cursor-pointer leading-snug'
+                        ? 'flex w-full items-baseline gap-2 pl-2 text-left text-[11px] text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer leading-snug'
+                        : 'flex w-full items-baseline gap-2 text-left text-[11.5px] font-medium text-zinc-600 hover:text-zinc-950 transition-colors cursor-pointer leading-snug'
                     }
                   >
-                    {heading.text}
+                    {heading.time ? (
+                      <span className="shrink-0 font-mono text-[10.5px] text-zinc-400 tabular-nums">
+                        {heading.time}
+                      </span>
+                    ) : null}
+                    <span>{heading.text}</span>
                   </button>
                 </li>
               ))}
