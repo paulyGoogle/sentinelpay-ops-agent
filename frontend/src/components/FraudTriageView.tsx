@@ -28,6 +28,7 @@ import {
 import { PipelineStrip } from './PipelineStrip';
 import { PiiDiffStrip } from './PiiDiffStrip';
 import { HitlModal } from './HitlModal';
+import { JsonCodeEditor } from './JsonCodeEditor';
 
 interface FraudTriageViewProps {
   scenarios: ScenarioItem[];
@@ -645,15 +646,13 @@ export function FraudTriageView({
               ) : null}
             </div>
 
-            <textarea
-              ref={composerInputRef}
+            <JsonCodeEditor
               id="payment-check-input"
-              rows={12}
-              spellCheck={false}
+              inputRef={composerInputRef}
               value={promptOverride}
-              onChange={(e) => onChangePromptOverride(e.target.value)}
+              onChange={onChangePromptOverride}
               placeholder={JSON_COMPOSER_PLACEHOLDER}
-              className="w-full px-4 py-3 rounded-xl border border-zinc-200 bg-zinc-50/50 font-mono text-xs leading-relaxed text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 focus:ring-0"
+              ariaLabel="Payment alert payload (JSON or text)"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
