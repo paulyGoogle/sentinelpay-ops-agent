@@ -8,6 +8,12 @@ interface PiiDiffStripProps {
 
 const CORE_PII_KEYS = ['PAN', 'SSN', 'ABA', 'EMAIL', 'PHONE'];
 
+const CATEGORY_ALIAS: Record<string, string> = {
+  ABA_ACCOUNT: 'ABA',
+  US_PHONE: 'PHONE',
+  API_KEY: 'API KEY',
+};
+
 export function PiiDiffStrip({
   report,
   variant = 'compact',
@@ -17,8 +23,9 @@ export function PiiDiffStrip({
     normalizedEntries.set(key, 0);
   }
   for (const [rawKey, count] of Object.entries(report.categories ?? {})) {
-    const upper = rawKey.toUpperCase();
-    normalizedEntries.set(upper, (normalizedEntries.get(upper) ?? 0) + count);
+    const rawUpper = rawKey.toUpperCase();
+    const mapped = CATEGORY_ALIAS[rawUpper] ?? rawUpper;
+    normalizedEntries.set(mapped, (normalizedEntries.get(mapped) ?? 0) + count);
   }
 
   const categoryList = Array.from(normalizedEntries.entries());

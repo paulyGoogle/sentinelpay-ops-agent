@@ -256,7 +256,7 @@ async def test_async_memory_consolidator_and_adk_builders(tmp_path: Path) -> Non
     env_before = dict(os.environ)
     fake_runtime_key = "AIza" + "SyFakeRuntimeCompactionKey01"
     compaction_cfg = build_compaction_config(
-        model_name="gemini-2.5-flash",
+        model_name="gemini-4-hydrogen",
         api_key=fake_runtime_key,
     )
     assert isinstance(compaction_cfg, EventsCompactionConfig)

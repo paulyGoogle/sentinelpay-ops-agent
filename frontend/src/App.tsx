@@ -43,38 +43,67 @@ const DEFAULT_SESSION_ID = 'default-session';
 
 const FALLBACK_MODELS: ModelCatalogEntry[] = [
   {
-    id: 'gemini-2.5-flash',
-    label: 'Gemini 2.5 Flash',
+    id: 'gemini-4-hydrogen',
+    label: 'Gemini 4 Hydrogen (Default Fast)',
     tier: 'fast',
-    description: 'Default low-latency model for triage, enrichment, and policy checks.',
+    description:
+      'Fast Gemini 4 intelligence for payment alert triage, PII routing, and parallel fraud/watchlist screening.',
     context_window: 1048576,
   },
   {
-    id: 'gemini-2.5-flash-lite',
-    label: 'Gemini 2.5 Flash Lite',
+    id: 'gemini-3.8-flash',
+    label: 'Gemini 3.8 Flash',
     tier: 'fast',
-    description: 'Ultra-fast lightweight model for high-throughput alert routing.',
+    description:
+      'Stable Flash model for autonomous agents, structured tool calling, and payment rail rules.',
     context_window: 1048576,
   },
   {
-    id: 'gemini-2.0-flash',
-    label: 'Gemini 2.0 Flash',
+    id: 'gemini-3.5-flash-lite',
+    label: 'Gemini 3.5 Flash-Lite',
     tier: 'fast',
-    description: 'Fast multimodal workhorse model.',
+    description:
+      'Fastest, lowest-cost model for ultra-low-latency alert routing and high-throughput screening.',
     context_window: 1048576,
   },
   {
-    id: 'gemini-2.5-pro',
-    label: 'Gemini 2.5 Pro',
+    id: 'gemini-3.6-flash',
+    label: 'Gemini 3.6 Flash',
+    tier: 'fast',
+    description:
+      'Balanced Flash model for fast multimodal parsing and everyday agentic workflows.',
+    context_window: 1048576,
+  },
+  {
+    id: 'gemini-4-neon',
+    label: 'Gemini 4 Neon (Default Reasoning)',
     tier: 'reasoning',
-    description: 'Default deep reasoning model for AML disposition & SAR synthesis.',
+    description:
+      'Frontier-level Gemini 4 reasoning with fast end-to-end fraud disposition and SAR synthesis.',
     context_window: 1048576,
   },
   {
-    id: 'gemini-3-pro-preview',
-    label: 'Gemini 3 Pro Preview',
+    id: 'gemini-4-carbon',
+    label: 'Gemini 4 Carbon (Frontier Max)',
     tier: 'reasoning',
-    description: 'Next-generation reasoning preview for complex financial crime patterns.',
+    description:
+      'Strongest Gemini 4 reasoning model for complex multi-rail AML correlation, security auditing, and financial crime synthesis.',
+    context_window: 1048576,
+  },
+  {
+    id: 'gemini-4-argon',
+    label: 'Gemini 4 Argon (Efficient Reasoning)',
+    tier: 'reasoning',
+    description:
+      'Efficient Gemini 4 frontier reasoning model with faster responses and lower token spend per turn than Carbon.',
+    context_window: 1048576,
+  },
+  {
+    id: 'gemini-3.1-pro-preview',
+    label: 'Gemini 3.1 Pro (Preview)',
+    tier: 'reasoning',
+    description:
+      'Gemini 3.1 Pro preview reasoning model (replaces shut-down Gemini 3 Pro Preview).',
     context_window: 1048576,
   },
 ];
@@ -86,8 +115,8 @@ export function App() {
   const [models, setModels] = useState<ModelCatalogEntry[]>(FALLBACK_MODELS);
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeConfigStatus>({
     mode: 'demo',
-    fast_model: 'gemini-2.5-flash',
-    pro_model: 'gemini-2.5-pro',
+    fast_model: 'gemini-4-hydrogen',
+    pro_model: 'gemini-4-neon',
     has_runtime_key: false,
     masked_key: null,
   });
@@ -199,6 +228,31 @@ export function App() {
       scenarioIdOverride !== undefined ? scenarioIdOverride : selectedScenarioId;
     const effectivePrompt =
       promptTextOverride !== undefined ? promptTextOverride : promptOverride;
+    const trimmedPrompt = effectivePrompt.trim();
+
+    let parsedCustomPayload: Record<string, unknown> | null = null;
+    let promptToSend: string | null = trimmedPrompt ? trimmedPrompt : null;
+
+    if (trimmedPrompt.startsWith('{')) {
+      try {
+        const parsed: unknown = JSON.parse(trimmedPrompt);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          parsedCustomPayload = parsed as Record<string, unknown>;
+          promptToSend = null;
+        } else {
+          setTriageError(
+            'JSON alert payload must be a JSON object (e.g. { "alert_id": "...", "amount_usd": 9850 }).',
+          );
+          return;
+        }
+      } catch (parseErr) {
+        const detail =
+          parseErr instanceof Error ? parseErr.message : 'Invalid JSON syntax.';
+        setTriageError(`Invalid JSON payment alert payload: ${detail}`);
+        return;
+      }
+    }
+
     setIsRunning(true);
     setTriageError(null);
     setHitlDecision(null);
@@ -207,7 +261,8 @@ export function App() {
       const response = await runAnalyze({
         session_id: sessionId,
         scenario_id: targetScenarioId,
-        prompt: effectivePrompt.trim() ? effectivePrompt.trim() : null,
+        prompt: promptToSend,
+        custom_payload: parsedCustomPayload,
         fast_model: runtimeStatus.fast_model,
         pro_model: runtimeStatus.pro_model,
       });
@@ -249,20 +304,7 @@ export function App() {
   const handleSelectExampleInComposer = (scenario: ScenarioItem) => {
     setSelectedScenarioId(scenario.id);
     setTriageError(null);
-    const payload = scenario.payload ?? {};
-    const memo =
-      typeof payload.merchant_memo === 'string' ? payload.merchant_memo : '';
-    const amount =
-      typeof payload.amount_usd === 'number'
-        ? `Amount: $${payload.amount_usd.toLocaleString()}`
-        : '';
-    const prefillParts = [
-      `${scenario.title} (${scenario.category})`,
-      amount,
-      scenario.summary,
-      memo ? `Payment note: ${memo}` : '',
-    ].filter(Boolean);
-    setPromptOverride(prefillParts.join('\n'));
+    setPromptOverride(JSON.stringify(scenario.payload ?? {}, null, 2));
   };
 
   const handleClearComposerExample = () => {

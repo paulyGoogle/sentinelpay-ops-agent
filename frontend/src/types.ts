@@ -170,11 +170,26 @@ export interface CompactionSummaryItem {
   [key: string]: unknown;
 }
 
+export interface MemoryOutputValidation {
+  passed: boolean;
+  self_eval_score: number;
+  self_eval_verdict?: string;
+  grounding_citations_present: boolean;
+  policy_checks: PolicyCheckItem[];
+}
+
+export interface MemoryPiiSummary {
+  redactions_count: number;
+  categories: Record<string, number>;
+  dlp_hook_mode?: string;
+}
+
 export interface MemoryFactItem {
   id?: string | number;
   key?: string;
   category?: string;
   content: string;
+  metadata?: Record<string, unknown>;
   created_at?: string;
   score?: number;
   session_id?: string;

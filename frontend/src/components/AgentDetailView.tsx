@@ -42,9 +42,9 @@ const AGENT_SPECS: AgentSpec[] = [
     purposeAndJob:
       'Front-door coordinator that strips private identifiers and checks note safety first.',
     modelAndOrchestration:
-      'Runs first on Fast AI and routes the clean alert into the pipeline.',
+      'Runs first on Fast AI (default: gemini-4-hydrogen) and routes the clean alert into the pipeline.',
     toolsAndSafety:
-      'Pre-model privacy masking and untrusted payment-note trick quarantine.',
+      'JSON alert parsing, pre-model Coordinator Privacy & DLP masking (SSN, PAN, account, email, phone), and untrusted payment-note trick quarantine.',
     workedExample:
       'Input: Alert with card numbers and override note -> Output: 18 tokens masked, trick blocked.',
     sourceCode: [
@@ -64,7 +64,7 @@ const AGENT_SPECS: AgentSpec[] = [
     purposeAndJob:
       'Verifies alert fields and pulls historical account transfer totals and cadence.',
     modelAndOrchestration:
-      'Runs second on Fast AI right before the parallel specialist checks.',
+      'Runs second on Fast AI (gemini-4-hydrogen) right before the parallel specialist checks.',
     toolsAndSafety:
       'Typed payment schema validation and masked historical spending lookup.',
     workedExample:
@@ -85,7 +85,7 @@ const AGENT_SPECS: AgentSpec[] = [
     purposeAndJob:
       'Evaluates payments against bank fraud rules to spot structuring or card spikes.',
     modelAndOrchestration:
-      'Runs simultaneously with Watchlist Screener on Fast AI to cut wait time.',
+      'Runs simultaneously with Watchlist Screener on Fast AI (gemini-4-hydrogen) to cut wait time.',
     toolsAndSafety:
       'Deterministic bank rule scorer treating payment memos strictly as data.',
     workedExample:
@@ -107,7 +107,7 @@ const AGENT_SPECS: AgentSpec[] = [
     purposeAndJob:
       'Checks receiver account age, country risk tiers, and cross-border card bursts.',
     modelAndOrchestration:
-      'Runs simultaneously with Fraud Rules on Fast AI before handing off.',
+      'Runs simultaneously with Fraud Rules on Fast AI (gemini-4-hydrogen) before handing off.',
     toolsAndSafety:
       'Counterparty and corridor screening tools with full action-outcome logging.',
     workedExample:
@@ -128,7 +128,7 @@ const AGENT_SPECS: AgentSpec[] = [
     purposeAndJob:
       'Combines specialist findings into a plain-English risk score and next step.',
     modelAndOrchestration:
-      'Runs last on Deep AI reasoning, then pauses at the Human Sign-Off Gate.',
+      'Runs last on Deep AI reasoning (default: gemini-4-neon), then pauses at the Human Sign-Off Gate.',
     toolsAndSafety:
       'Account freezes and compliance reports stay paused until a human clicks Approve.',
     workedExample:

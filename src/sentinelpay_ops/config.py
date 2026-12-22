@@ -14,59 +14,89 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MODEL_CATALOG: list[dict[str, Any]] = [
     {
-        "id": "gemini-2.5-flash",
-        "label": "Gemini 2.5 Flash (Default Fast)",
+        "id": "gemini-4-hydrogen",
+        "label": "Gemini 4 Hydrogen (Default Fast)",
         "tier": "fast",
         "description": (
-            "Low-latency payment rail telemetry triage, ISO 20022 parsing, "
-            "and high-throughput sanctions screening."
+            "Fast Gemini 4 intelligence for payment alert triage, PII routing, "
+            "and parallel fraud/watchlist screening."
         ),
         "context_window": 1_048_576,
     },
     {
-        "id": "gemini-2.5-flash-lite",
-        "label": "Gemini 2.5 Flash-Lite",
+        "id": "gemini-3.8-flash",
+        "label": "Gemini 3.8 Flash",
         "tier": "fast",
         "description": (
-            "Ultra-fast anomaly pre-classification, PII/PAN pre-screening, "
-            "and lightweight session summarization."
+            "Stable Flash model for autonomous agents, structured tool calling, "
+            "and payment rail rules."
         ),
         "context_window": 1_048_576,
     },
     {
-        "id": "gemini-2.0-flash",
-        "label": "Gemini 2.0 Flash",
+        "id": "gemini-3.5-flash-lite",
+        "label": "Gemini 3.5 Flash-Lite",
         "tier": "fast",
         "description": (
-            "Balanced fast-tier model for structured payment schema extraction "
-            "and deterministic tool routing."
+            "Fastest, lowest-cost model for ultra-low-latency alert routing "
+            "and high-throughput screening."
         ),
         "context_window": 1_048_576,
     },
     {
-        "id": "gemini-2.5-pro",
-        "label": "Gemini 2.5 Pro (Default Reasoning)",
+        "id": "gemini-3.6-flash",
+        "label": "Gemini 3.6 Flash",
+        "tier": "fast",
+        "description": (
+            "Balanced Flash model for fast multimodal parsing and everyday "
+            "agentic workflows."
+        ),
+        "context_window": 1_048_576,
+    },
+    {
+        "id": "gemini-4-neon",
+        "label": "Gemini 4 Neon (Default Reasoning)",
         "tier": "reasoning",
         "description": (
-            "Deep multi-rail fraud correlation, settlement liquidity risk "
-            "synthesis, and compliance remediation planning."
+            "Frontier-level Gemini 4 reasoning with fast end-to-end fraud "
+            "disposition and SAR synthesis."
         ),
         "context_window": 1_048_576,
     },
     {
-        "id": "gemini-3-pro-preview",
-        "label": "Gemini 3 Pro Preview",
+        "id": "gemini-4-carbon",
+        "label": "Gemini 4 Carbon (Frontier Max)",
         "tier": "reasoning",
         "description": (
-            "Frontier reasoning tier for complex cross-border payment rail "
-            "investigations and escalation adjudications."
+            "Strongest Gemini 4 reasoning model for complex multi-rail AML "
+            "correlation, security auditing, and financial crime synthesis."
+        ),
+        "context_window": 1_048_576,
+    },
+    {
+        "id": "gemini-4-argon",
+        "label": "Gemini 4 Argon (Efficient Reasoning)",
+        "tier": "reasoning",
+        "description": (
+            "Efficient Gemini 4 frontier reasoning model with faster responses "
+            "and lower token spend per turn than Carbon."
+        ),
+        "context_window": 1_048_576,
+    },
+    {
+        "id": "gemini-3.1-pro-preview",
+        "label": "Gemini 3.1 Pro (Preview)",
+        "tier": "reasoning",
+        "description": (
+            "Gemini 3.1 Pro preview reasoning model (replaces shut-down "
+            "Gemini 3 Pro Preview)."
         ),
         "context_window": 1_048_576,
     },
 ]
 
-DEFAULT_FAST_MODEL = "gemini-2.5-flash"
-DEFAULT_PRO_MODEL = "gemini-2.5-pro"
+DEFAULT_FAST_MODEL = "gemini-4-hydrogen"
+DEFAULT_PRO_MODEL = "gemini-4-neon"
 
 
 def _resolve_default_data_dir() -> Path:

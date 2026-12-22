@@ -192,7 +192,7 @@ export function DashboardHomeView({
               10/10
             </p>
             <p className="mt-1.5 text-xs font-medium text-emerald-600">
-              29 tests · 0 lint errors
+              30 tests · 0 lint errors
             </p>
           </div>
         </div>

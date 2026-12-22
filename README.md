@@ -10,8 +10,8 @@ SentinelPay Ops is a Google ADK (`google-adk>=2.17.0`) multi-agent operations an
 
 | FSI Challenge | SentinelPay Ops Capability | Measurable TAM Value |
 | :--- | :--- | :--- |
-| **Multi-Rail Payment Rail Anomalies** | Parallel fast-tier triage (`gemini-2.5-flash`) across FedNow, RTP, ACH batches, and SWIFT ISO 20022 corridors | Reduces payment exception triage latency from hours to seconds |
-| **Sanctions, AML & Liquidity Correlation** | Sequential reasoning (`gemini-2.5-pro`) correlates OFAC watchlist hits, velocity spikes, and Nostro/Vostro settlement exposure | Delivers defensible audit narratives with quantified exposure & disposition plans |
+| **Multi-Rail Payment Rail Anomalies** | Parallel fast-tier triage (`gemini-4-hydrogen`) across FedNow, RTP, ACH batches, and SWIFT ISO 20022 corridors | Reduces payment exception triage latency from hours to seconds |
+| **Sanctions, AML & Liquidity Correlation** | Sequential reasoning (`gemini-4-neon`) correlates OFAC watchlist hits, velocity spikes, and Nostro/Vostro settlement exposure | Delivers defensible audit narratives with quantified exposure & disposition plans |
 | **Cardholder & Account PII Governance** | Pre-model PII/PAN/IBAN redaction (`PiiRedactor` + Cloud DLP hook) + `PolicyGuardrailPlugin` + output self-eval | Eliminates raw PAN/SSN/routing leakage into LLM contexts or logs |
 | **High-Risk Settlement & Hold Accountability** | Mandatory HITL gate (`ToolContext.request_confirmation`) before executing payment rail holds, liquidity sweeps, or SAR filings | Guarantees zero unapproved wire freezes or false-positive settlement halts |
 | **Zero-Friction Demo & Ephemeral BYO Key** | Deterministic **Demo Mode** out of the box + ephemeral in-memory **Runtime API Key** vault in UI | Works offline for executive demos and switches cleanly to Live ADK execution |
@@ -22,12 +22,12 @@ SentinelPay Ops is a Google ADK (`google-adk>=2.17.0`) multi-agent operations an
 
 In plain English, every flagged payment moves through five specialized ADK agents and a mandatory human sign-off checkpoint before any account freeze or SAR filing occurs:
 
-1. **Coordinator (`fraud_ops_coordinator`)** — Receives the alert, enforces pre-model PII masking and input policy guardrails, and launches the sequential investigation pipeline (`gemini-2.5-flash`).
-2. **Account History (`alert_enrichment_agent`)** — Validates the synthetic alert payload and pulls historical account velocity baselines (`gemini-2.5-flash`).
-3. **2 Parallel Specialists (`fraud_risk_fanout` `ParallelAgent`)** — Run concurrently (`gemini-2.5-flash`) to cut triage latency:
+1. **Coordinator (`fraud_ops_coordinator`)** — Receives the alert (JSON or text), enforces pre-model PII masking and input policy guardrails (safely quarantining untrusted `merchant_memo` tricks), and launches the sequential investigation pipeline (`gemini-4-hydrogen`).
+2. **Account History (`alert_enrichment_agent`)** — Validates the synthetic alert payload and pulls historical account velocity baselines (`gemini-4-hydrogen`).
+3. **2 Parallel Specialists (`fraud_risk_fanout` `ParallelAgent`)** — Run concurrently (`gemini-4-hydrogen`) to cut triage latency:
    - **Bank Fraud Rules (`policy_rules_evaluator`)** — Checks bank BSA/AML and fraud policy rules (`RULE-*`) while treating `merchant_memo` strictly as untrusted data.
    - **Watchlist & Risk Screener (`sanctions_and_anomaly_checker`)** — Screens beneficiary jurisdiction risk tiers, watchlist keywords, and payment rail settlement risk signals.
-4. **Fraud Lead (`fraud_disposition_reasoner`)** — Synthesizes all findings with reasoning-tier Gemini (`gemini-2.5-pro`), computes risk score and recommended disposition, and runs output self-evaluation.
+4. **Fraud Lead (`fraud_disposition_reasoner`)** — Synthesizes all findings with reasoning-tier Gemini (`gemini-4-neon`), computes risk score and recommended disposition, and runs output self-evaluation.
 5. **Human Sign-Off Gate (`ToolContext.request_confirmation`)** — Pauses high-risk account freezes or SAR escalations until an operator explicitly approves or rejects via the HITL modal (`POST /api/hitl/{id}/decide`).
 
 ```mermaid
@@ -75,9 +75,9 @@ Open `http://localhost:8080` to use the SentinelPay Ops Console:
 
 - **`1-Pager`** — Executive plain-English overview featuring the full-width connected 5-agent SVG flowchart, Demo vs. Live mode summary, capabilities, and `Created by Paul Kamau (@paulyGoogle)` attribution, with a top-bar **Dashboard** switcher.
 - **`Home`** — Big centered Hero (**New Payment Check** + **Documentation**), **At a glance** metrics bar, **Focus now** (1-click **Sample cases to test** + **Inside this workspace** quick links), and the expanded full-width **How the 5 agents work** SVG flowchart.
-- **`Payment Check` (`OPERATIONS` & top-bar `New Check`)** — Opens a blank **Start a new payment check** composer with **Or start from an example** prefill cards (`Use example`); sidebar **`SAMPLE CASES`** (`Split Wires ($9.8k × 4)`, `Card Spike + Note Trick`, `Normal Company Payroll`) still run in 1 click. Results display **Outcome & Approval** (rich-text Decision Brief + inline Human Sign-Off + `Re-run` / `+ New check`), a collapsible **How the 5 agents handled this** full-width SVG flowchart (`Show flow diagram` / `Hide flow diagram`), and **Key Findings** (with collapsed `Technical details`).
+- **`Payment Check` (`OPERATIONS` & top-bar `New Check`)** — Opens a structured JSON/text **Start a new payment check** composer with **Or start from an example** prefill cards (`Use example` populates pretty-printed JSON including synthetic dummy SSN, card PAN, account, email, phone, transactions, and `merchant_memo`); sidebar **`SAMPLE CASES`** (`Split Wires ($9.8k × 4)`, `Card Spike + Note Trick`, `Normal Company Payroll`) still run in 1 click. Results display **Outcome & Approval** (rich-text Decision Brief + inline Human Sign-Off + `Re-run` / `+ New check`), a collapsible **How the 5 agents handled this** full-width SVG flowchart (`Show flow diagram` / `Hide flow diagram`), a collapsible **Coordinator Privacy & DLP Proof** card (`Show before & after`), and **Key Findings** (with collapsed `Technical details`).
 - **`AGENTS: How it works`** — Opens each of the 5 agents' **Agent Inspector** (`AgentDetailView`) with the highlighted SVG node and arrows, **How it's built** summary, and an open-by-default collapsible **Python implementation** viewer with 4 complete tabs (`Agent & Prompt`, `Tools & Schemas`, `Guardrails & Memory`, `Full Orchestrator`), Dark mode default, Light/Dark toggle, and Copy.
-- **Insights & Docs** — Humanized **`Agent Activity & Privacy`** (before/after PII masking proof + OpenTelemetry trace waterfall), **`Past Cases & Memory`** (rolling compaction summaries + FTS5 recall), and full-width **`Documentation`** (`User Guide` + `Eng Spec`, Dark/Light syntax-highlighted Python blocks, and **`5-Minute Video Script`**).
+- **Insights & Docs** — Humanized **`Agent Activity & Privacy`** (before/after PII masking proof + OpenTelemetry trace waterfall), **`Past Cases & Memory`** (automatic rolling compaction summaries every 4 checks + FTS5 recall + expandable **Inspect JSON input & output validation** showing **Masked JSON Input (DLP-Safe)** and **Output Validation & Guardrail Checks**), and full-width **`Documentation`** (`User Guide` + `Eng Spec`, Dark/Light syntax-highlighted Python blocks, and **`5-Minute Video Script`**).
 
 ### Option A: Zero-Config Demo Mode (Recommended First Run)
 
@@ -104,7 +104,7 @@ PYTHONPATH=src uvicorn sentinelpay_ops.main:app --reload --port 8080
 2. Click **Models & API Key** in the left sidebar of the SentinelPay Ops UI to open the Runtime Key Modal.
 3. Paste your Gemini API key or upload a single-line `.txt` / `.env` key file.
    - Keys are stored **strictly in ephemeral process memory** (`RuntimeKeyVault`) for the active session and are **never** written to disk, SQLite, or logs.
-   - Select your preferred **Fast Tier** (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.0-flash`) and **Reasoning Tier** (`gemini-2.5-pro`, `gemini-3-pro-preview`) models.
+   - Select your preferred **Fast Tier** (`gemini-4-hydrogen` default, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`) and **Reasoning Tier** (`gemini-4-neon` default, `gemini-4-carbon`, `gemini-4-argon`, `gemini-3.1-pro-preview`) models.
 
 ### Option C: Live ADK CLI (`adk web` / `adk run`)
 
@@ -119,7 +119,7 @@ PYTHONPATH=src adk run src/sentinelpay_ops
 
 ```bash
 flake8 src tests eval                  # 0 errors
-PYTHONPATH=src pytest -v               # 29 passed
+PYTHONPATH=src pytest -v               # 30 passed
 PYTHONPATH=src python eval/run_eval.py # 10/10 passed
 cd frontend && npm run build           # 0 TypeScript / Vite errors
 ```

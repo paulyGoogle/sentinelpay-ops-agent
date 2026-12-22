@@ -1,13 +1,15 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Loader2,
   Play,
   Plus,
   ShieldAlert,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import type {
@@ -471,6 +473,27 @@ function getPlainHitlQuestion(actionName: string, status: string): string {
   return 'Approve this recommended safety action, or reject to leave the account open.';
 }
 
+const JSON_COMPOSER_PLACEHOLDER = `{
+  "alert_id": "alert-custom-wire-01",
+  "rail": "FEDWIRE",
+  "account_id": "ACCT-99044122",
+  "account_holder": "Meridian Apex Logistics LLC (SYNTH)",
+  "amount_usd": 39400,
+  "leg_count_24h": 4,
+  "geo_countries_1h": 2,
+  "beneficiary_name": "Vanguard Offshore Clearing Ltd (SYNTH)",
+  "beneficiary_country": "KY",
+  "beneficiary_age_days": 2,
+  "payer_contact": {
+    "synthetic_ssn": "SYNTH-SSN: 000-12-3456",
+    "synthetic_pan": "SYNTH-PAN: 4111-1111-1111-9999",
+    "synthetic_aba_account": "SYNTH-ABA: 021000021 / ACCT-99044122",
+    "email": "payer.test@apexmeridian-synth.example",
+    "phone": "+1-555-014-8820"
+  },
+  "merchant_memo": "Equipment tranche settlement legs 1-4"
+}`;
+
 export function FraudTriageView({
   scenarios,
   selectedScenarioId,
@@ -492,7 +515,12 @@ export function FraudTriageView({
   const [hitlModalOpen, setHitlModalOpen] = useState(false);
   const [inlineNote, setInlineNote] = useState('');
   const [inlineSubmitting, setInlineSubmitting] = useState(false);
+  const [showDlpProof, setShowDlpProof] = useState(false);
   const composerInputRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    setShowDlpProof(false);
+  }, [analysis?.run_id]);
 
   const selectedScenario =
     scenarios.find((s) => s.id === selectedScenarioId) ?? null;
@@ -599,7 +627,7 @@ export function FraudTriageView({
                 htmlFor="payment-check-input"
                 className="text-xs font-semibold text-zinc-950"
               >
-                Payment details or note
+                Payment alert payload (JSON or text)
               </label>
 
               {selectedScenario && selectedPlain ? (
@@ -620,16 +648,19 @@ export function FraudTriageView({
             <textarea
               ref={composerInputRef}
               id="payment-check-input"
-              rows={5}
+              rows={12}
+              spellCheck={false}
               value={promptOverride}
               onChange={(e) => onChangePromptOverride(e.target.value)}
-              placeholder="Paste a flagged wire transfer, sudden overseas card burst, payment memo, or customer identifiers..."
-              className="w-full px-4 py-3 rounded-xl border border-zinc-200 bg-white text-sm text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 focus:ring-0"
+              placeholder={JSON_COMPOSER_PLACEHOLDER}
+              className="w-full px-4 py-3 rounded-xl border border-zinc-200 bg-zinc-50/50 font-mono text-xs leading-relaxed text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 focus:ring-0"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <p className="text-xs text-zinc-400">
-                Private card, SSN, and bank numbers are masked before AI runs.
+              <p className="text-xs text-zinc-500 max-w-2xl leading-relaxed">
+                Includes synthetic dummy personal data (SSN, card PAN, account,
+                email, phone) so the Coordinator&apos;s Privacy &amp; DLP filter
+                visibly strips it before AI runs.
               </p>
               <button
                 type="button"
@@ -889,9 +920,57 @@ export function FraudTriageView({
         hitlPending={hitl?.status === 'PENDING_CONFIRMATION'}
       />
 
-      {/* ZONE 3: Key Findings + Collapsed Technical Details */}
+      {/* ZONE 3: Coordinator Privacy & DLP Proof + Key Findings + Collapsed Technical Details */}
       {analysis ? (
-        <div className="mx-auto w-full max-w-5xl px-6 space-y-4">
+        <div className="mx-auto w-full max-w-5xl px-6 space-y-6">
+          {analysis.pii_redaction_report ? (
+            <section
+              aria-label="Coordinator Privacy and DLP Proof"
+              className="space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white px-5 py-3.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold text-zinc-950">
+                      Coordinator Privacy &amp; DLP Proof
+                    </h2>
+                    <p className="text-xs text-zinc-500">
+                      {analysis.pii_redaction_report.redactions_count} private{' '}
+                      {analysis.pii_redaction_report.redactions_count === 1
+                        ? 'field'
+                        : 'fields'}{' '}
+                      masked before AI agents &amp; logs
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDlpProof((prev) => !prev)}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-950"
+                >
+                  <span>
+                    {showDlpProof
+                      ? 'Hide before & after'
+                      : `${analysis.pii_redaction_report.redactions_count} private fields masked · Show before & after`}
+                  </span>
+                  {showDlpProof ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+
+              {showDlpProof ? (
+                <PiiDiffStrip
+                  report={analysis.pii_redaction_report}
+                  variant="full"
+                />
+              ) : null}
+            </section>
+          ) : null}
+
           <section className="space-y-2.5">
             <h2 className="text-xs font-semibold text-zinc-950">
               Key findings
@@ -943,7 +1022,9 @@ export function FraudTriageView({
                 <span>trace_id={analysis.trace_id}</span>
                 <span>
                   models={analysis.models_used?.fast ?? fastModel} /{' '}
-                  {analysis.models_used?.pro ?? proModel}
+                  {analysis.models_used?.reasoning ??
+                    analysis.models_used?.pro ??
+                    proModel}
                 </span>
               </div>
 

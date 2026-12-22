@@ -44,7 +44,7 @@ def _load_compaction_defaults() -> tuple[int, int]:
 
 
 def build_compaction_config(
-    model_name: str = "gemini-2.5-flash",
+    model_name: str = "gemini-4-hydrogen",
     api_key: str | None = None,
     *,
     compaction_interval: int | None = None,
@@ -110,12 +110,16 @@ class PersistentMemoryStore:
         db_path: Path | str,
         *,
         max_window_events: int = 40,
+        compaction_interval: int | None = None,
         vertex_search_datastore: str | None = None,
         redactor: PiiRedactor | None = None,
     ) -> None:
         self.db_path = Path(db_path).expanduser().resolve()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.max_window_events = max(4, max_window_events)
+        self.max_window_events = max(2, max_window_events)
+        self.compaction_interval = (
+            max(2, compaction_interval) if compaction_interval is not None else None
+        )
         self.vertex_search_datastore = (
             vertex_search_datastore
             or os.getenv("VERTEX_SEARCH_DATASTORE")
@@ -241,11 +245,19 @@ class PersistentMemoryStore:
             conn.commit()
 
         if auto_compact:
-            self.compact_session(
-                session_id,
-                keep_recent=max(4, self.max_window_events // 2),
-                trigger_threshold=self.max_window_events,
-            )
+            if self.compaction_interval is not None:
+                self.compact_session(
+                    session_id,
+                    keep_recent=0,
+                    trigger_threshold=self.compaction_interval,
+                    inclusive=True,
+                )
+            else:
+                self.compact_session(
+                    session_id,
+                    keep_recent=max(4, self.max_window_events // 2),
+                    trigger_threshold=self.max_window_events,
+                )
         return entry_id
 
     def compact_session(
@@ -254,6 +266,7 @@ class PersistentMemoryStore:
         *,
         keep_recent: int = 10,
         trigger_threshold: int | None = None,
+        inclusive: bool = False,
     ) -> dict[str, Any] | None:
         """Perform sliding-window compaction on older uncompacted memory entries."""
         threshold = trigger_threshold if trigger_threshold is not None else keep_recent
@@ -268,7 +281,10 @@ class PersistentMemoryStore:
                 (session_id,),
             ).fetchall()
 
-            if len(rows) <= threshold or len(rows) <= keep_recent:
+            below_threshold = (
+                len(rows) < threshold if inclusive else len(rows) <= threshold
+            )
+            if below_threshold or len(rows) <= keep_recent:
                 return None
 
             to_compact = rows[: len(rows) - keep_recent]

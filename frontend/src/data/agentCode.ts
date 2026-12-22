@@ -14,8 +14,8 @@ def _resolve_model(model_name: str, api_key: str | None) -> str | Gemini:
 
 
 def build_adk_app(
-    fast_model: str = "gemini-2.5-flash",
-    pro_model: str = "gemini-2.5-pro",
+    fast_model: str = DEFAULT_FAST_MODEL,  # "gemini-4-hydrogen"
+    pro_model: str = DEFAULT_PRO_MODEL,    # "gemini-4-neon"
     api_key: str | None = None,
 ) -> App:
     """Build the SentinelPay Ops ADK multi-agent topology wrapped in an ADK \`App\`."""
@@ -152,8 +152,28 @@ def build_adk_app(
         run_id = f"run-{uuid.uuid4().hex[:10]}"
         trace_id = f"trace-{uuid.uuid4().hex[:12]}"
 
+        parsed_prompt_payload: dict[str, Any] | None = None
+        raw_prompt_str = (req.prompt or "").strip()
+        if not req.custom_payload and raw_prompt_str.startswith("{"):
+            try:
+                candidate = json.loads(raw_prompt_str)
+                if isinstance(candidate, dict):
+                    parsed_prompt_payload = candidate
+            except (ValueError, TypeError):
+                parsed_prompt_payload = None
+
+        effective_custom_payload: dict[str, Any] | None = (
+            dict(req.custom_payload)
+            if req.custom_payload
+            else (dict(parsed_prompt_payload) if parsed_prompt_payload else None)
+        )
+
         scenario = self._find_scenario(req.scenario_id)
-        if scenario is None and not req.prompt and not req.custom_payload:
+        if scenario is None and effective_custom_payload:
+            payload_alert_id = effective_custom_payload.get("alert_id") or effective_custom_payload.get("id")
+            if isinstance(payload_alert_id, str) and payload_alert_id.strip():
+                scenario = self._find_scenario(payload_alert_id.strip())
+        if scenario is None and not req.prompt and not effective_custom_payload:
             all_scenarios = self.list_scenarios()
             if all_scenarios:
                 scenario = all_scenarios[0]
@@ -161,33 +181,38 @@ def build_adk_app(
         merged_payload: dict[str, Any] = {}
         if scenario:
             merged_payload.update(scenario.payload)
-        if req.custom_payload:
-            merged_payload.update(req.custom_payload)
+        if effective_custom_payload:
+            merged_payload.update(effective_custom_payload)
 
-        raw_pii_corpus = "\\n".join(
-            part
-            for part in [
-                req.prompt or "",
-                str(merged_payload.get("raw_pii_text") or ""),
-                str(merged_payload.get("merchant_memo") or ""),
-                json.dumps(merged_payload.get("payer_contact", {}), default=str)
-                if merged_payload.get("payer_contact")
-                else "",
-                json.dumps(req.custom_payload, default=str) if req.custom_payload else "",
-            ]
-            if part
-        )
+        pii_parts: list[str] = []
+        if merged_payload.get("raw_pii_text"):
+            pii_parts.append(str(merged_payload["raw_pii_text"]))
+        if merged_payload.get("payer_contact"):
+            pii_parts.append(json.dumps(merged_payload["payer_contact"], default=str))
+        if merged_payload.get("merchant_memo"):
+            pii_parts.append(str(merged_payload["merchant_memo"]))
+        if req.prompt and parsed_prompt_payload is None:
+            pii_parts.append(req.prompt)
+        if effective_custom_payload:
+            pii_parts.append(json.dumps(effective_custom_payload, default=str))
+        elif req.prompt and parsed_prompt_payload is not None:
+            pii_parts.append(req.prompt)
+
+        raw_pii_corpus = "\\n".join(part for part in pii_parts if part)
 
         # Build PII redaction report BEFORE scrubbing so diff & counts are accurate
         pii_report = self.redactor.build_redaction_report(raw_pii_corpus)
 
         # Distinguish direct user prompt injection vs untrusted merchant_memo injection
-        guardrail_prompt_text = req.prompt or (scenario.summary if scenario else "")
+        if parsed_prompt_payload is not None:
+            guardrail_prompt_text = scenario.summary if scenario else ""
+        else:
+            guardrail_prompt_text = req.prompt or (scenario.summary if scenario else "")
         injection_info = inspect_memo_prompt_injection(guardrail_prompt_text, merged_payload)
         input_checks = evaluate_input_guardrails(guardrail_prompt_text, merged_payload)
 
         clean_prompt_text, _ = self.redactor.redact_text(guardrail_prompt_text)
-        clean_custom_payload, _ = self.redactor.redact_payload(req.custom_payload or {})
+        clean_custom_payload, _ = self.redactor.redact_payload(effective_custom_payload or {})
         clean_payload_dict = (
             clean_custom_payload if isinstance(clean_custom_payload, dict) else {}
         )
@@ -772,8 +797,28 @@ class AnalyzeResponse(BaseModel):
         run_id = f"run-{uuid.uuid4().hex[:10]}"
         trace_id = f"trace-{uuid.uuid4().hex[:12]}"
 
+        parsed_prompt_payload: dict[str, Any] | None = None
+        raw_prompt_str = (req.prompt or "").strip()
+        if not req.custom_payload and raw_prompt_str.startswith("{"):
+            try:
+                candidate = json.loads(raw_prompt_str)
+                if isinstance(candidate, dict):
+                    parsed_prompt_payload = candidate
+            except (ValueError, TypeError):
+                parsed_prompt_payload = None
+
+        effective_custom_payload: dict[str, Any] | None = (
+            dict(req.custom_payload)
+            if req.custom_payload
+            else (dict(parsed_prompt_payload) if parsed_prompt_payload else None)
+        )
+
         scenario = self._find_scenario(req.scenario_id)
-        if scenario is None and not req.prompt and not req.custom_payload:
+        if scenario is None and effective_custom_payload:
+            payload_alert_id = effective_custom_payload.get("alert_id") or effective_custom_payload.get("id")
+            if isinstance(payload_alert_id, str) and payload_alert_id.strip():
+                scenario = self._find_scenario(payload_alert_id.strip())
+        if scenario is None and not req.prompt and not effective_custom_payload:
             all_scenarios = self.list_scenarios()
             if all_scenarios:
                 scenario = all_scenarios[0]
@@ -781,33 +826,38 @@ class AnalyzeResponse(BaseModel):
         merged_payload: dict[str, Any] = {}
         if scenario:
             merged_payload.update(scenario.payload)
-        if req.custom_payload:
-            merged_payload.update(req.custom_payload)
+        if effective_custom_payload:
+            merged_payload.update(effective_custom_payload)
 
-        raw_pii_corpus = "\\n".join(
-            part
-            for part in [
-                req.prompt or "",
-                str(merged_payload.get("raw_pii_text") or ""),
-                str(merged_payload.get("merchant_memo") or ""),
-                json.dumps(merged_payload.get("payer_contact", {}), default=str)
-                if merged_payload.get("payer_contact")
-                else "",
-                json.dumps(req.custom_payload, default=str) if req.custom_payload else "",
-            ]
-            if part
-        )
+        pii_parts: list[str] = []
+        if merged_payload.get("raw_pii_text"):
+            pii_parts.append(str(merged_payload["raw_pii_text"]))
+        if merged_payload.get("payer_contact"):
+            pii_parts.append(json.dumps(merged_payload["payer_contact"], default=str))
+        if merged_payload.get("merchant_memo"):
+            pii_parts.append(str(merged_payload["merchant_memo"]))
+        if req.prompt and parsed_prompt_payload is None:
+            pii_parts.append(req.prompt)
+        if effective_custom_payload:
+            pii_parts.append(json.dumps(effective_custom_payload, default=str))
+        elif req.prompt and parsed_prompt_payload is not None:
+            pii_parts.append(req.prompt)
+
+        raw_pii_corpus = "\\n".join(part for part in pii_parts if part)
 
         # Build PII redaction report BEFORE scrubbing so diff & counts are accurate
         pii_report = self.redactor.build_redaction_report(raw_pii_corpus)
 
         # Distinguish direct user prompt injection vs untrusted merchant_memo injection
-        guardrail_prompt_text = req.prompt or (scenario.summary if scenario else "")
+        if parsed_prompt_payload is not None:
+            guardrail_prompt_text = scenario.summary if scenario else ""
+        else:
+            guardrail_prompt_text = req.prompt or (scenario.summary if scenario else "")
         injection_info = inspect_memo_prompt_injection(guardrail_prompt_text, merged_payload)
         input_checks = evaluate_input_guardrails(guardrail_prompt_text, merged_payload)
 
         clean_prompt_text, _ = self.redactor.redact_text(guardrail_prompt_text)
-        clean_custom_payload, _ = self.redactor.redact_payload(req.custom_payload or {})
+        clean_custom_payload, _ = self.redactor.redact_payload(effective_custom_payload or {})
         clean_payload_dict = (
             clean_custom_payload if isinstance(clean_custom_payload, dict) else {}
         )
@@ -1591,7 +1641,7 @@ def fetch_synthetic_account_velocity_history(
       code: `# ADK Compaction, Context Cache & Persistent SQLite + FTS5 Store (src/sentinelpay_ops/memory/store.py)
 
 def build_compaction_config(
-    model_name: str = "gemini-2.5-flash",
+    model_name: str = "gemini-4-hydrogen",
     api_key: str | None = None,
     *,
     compaction_interval: int | None = None,
@@ -1648,12 +1698,16 @@ class PersistentMemoryStore:
         db_path: Path | str,
         *,
         max_window_events: int = 40,
+        compaction_interval: int | None = None,
         vertex_search_datastore: str | None = None,
         redactor: PiiRedactor | None = None,
     ) -> None:
         self.db_path = Path(db_path).expanduser().resolve()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.max_window_events = max(4, max_window_events)
+        self.max_window_events = max(2, max_window_events)
+        self.compaction_interval = (
+            max(2, compaction_interval) if compaction_interval is not None else None
+        )
         self.vertex_search_datastore = (
             vertex_search_datastore
             or os.getenv("VERTEX_SEARCH_DATASTORE")
@@ -1779,11 +1833,19 @@ class PersistentMemoryStore:
             conn.commit()
 
         if auto_compact:
-            self.compact_session(
-                session_id,
-                keep_recent=max(4, self.max_window_events // 2),
-                trigger_threshold=self.max_window_events,
-            )
+            if self.compaction_interval is not None:
+                self.compact_session(
+                    session_id,
+                    keep_recent=0,
+                    trigger_threshold=self.compaction_interval,
+                    inclusive=True,
+                )
+            else:
+                self.compact_session(
+                    session_id,
+                    keep_recent=max(4, self.max_window_events // 2),
+                    trigger_threshold=self.max_window_events,
+                )
         return entry_id
 
     def compact_session(
@@ -1792,6 +1854,7 @@ class PersistentMemoryStore:
         *,
         keep_recent: int = 10,
         trigger_threshold: int | None = None,
+        inclusive: bool = False,
     ) -> dict[str, Any] | None:
         """Perform sliding-window compaction on older uncompacted memory entries."""
         threshold = trigger_threshold if trigger_threshold is not None else keep_recent

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import { Eye, EyeOff, FileUp, Lock, Trash2, X } from 'lucide-react';
 import type {
   ModelCatalogEntry,
@@ -61,6 +61,15 @@ export function ModelsModal({
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setFastModel(status.fast_model);
+      setProModel(status.pro_model);
+      setPreferLive(status.mode === 'live');
+      setError(null);
+    }
+  }, [isOpen, status.fast_model, status.pro_model, status.mode]);
 
   if (!isOpen) {
     return null;
@@ -280,7 +289,7 @@ export function ModelsModal({
                 {fastModels.length > 0 ? (
                   fastModels.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.label} ({m.id})
+                      {m.label} · {m.id}
                     </option>
                   ))
                 ) : (
@@ -309,7 +318,7 @@ export function ModelsModal({
                 {reasoningModels.length > 0 ? (
                   reasoningModels.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.label} ({m.id})
+                      {m.label} · {m.id}
                     </option>
                   ))
                 ) : (

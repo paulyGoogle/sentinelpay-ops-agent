@@ -21,7 +21,13 @@ from google.adk.models.google_llm import Gemini
 from google.adk.runners import Runner
 from google.genai import types
 
-from sentinelpay_ops.config import Settings, get_settings, runtime_vault
+from sentinelpay_ops.config import (
+    DEFAULT_FAST_MODEL,
+    DEFAULT_PRO_MODEL,
+    Settings,
+    get_settings,
+    runtime_vault,
+)
 from sentinelpay_ops.guardrails import (
     OPERATIONAL_DISPOSITION_NOTICE,
     PolicyGuardrailPlugin,
@@ -84,8 +90,8 @@ def _resolve_model(model_name: str, api_key: str | None) -> str | Gemini:
 
 
 def build_adk_app(
-    fast_model: str = "gemini-2.5-flash",
-    pro_model: str = "gemini-2.5-pro",
+    fast_model: str = DEFAULT_FAST_MODEL,
+    pro_model: str = DEFAULT_PRO_MODEL,
     api_key: str | None = None,
 ) -> App:
     """Build the SentinelPay Ops ADK multi-agent topology wrapped in an ADK `App`."""
@@ -306,7 +312,11 @@ class AgentOrchestrator:
         db_path = self.settings.db_path or (self.settings.data_dir / "sentinelpay_ops.db")
         self.db_path = Path(db_path).expanduser().resolve()
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.memory_store = PersistentMemoryStore(self.db_path, redactor=self.redactor)
+        self.memory_store = PersistentMemoryStore(
+            self.db_path,
+            compaction_interval=self.settings.compaction_interval,
+            redactor=self.redactor,
+        )
         self.memory_consolidator = AsyncMemoryConsolidator(
             store=self.memory_store,
             redactor=self.redactor,
@@ -637,8 +647,28 @@ class AgentOrchestrator:
         run_id = f"run-{uuid.uuid4().hex[:10]}"
         trace_id = f"trace-{uuid.uuid4().hex[:12]}"
 
+        parsed_prompt_payload: dict[str, Any] | None = None
+        raw_prompt_str = (req.prompt or "").strip()
+        if not req.custom_payload and raw_prompt_str.startswith("{"):
+            try:
+                candidate = json.loads(raw_prompt_str)
+                if isinstance(candidate, dict):
+                    parsed_prompt_payload = candidate
+            except (ValueError, TypeError):
+                parsed_prompt_payload = None
+
+        effective_custom_payload: dict[str, Any] | None = (
+            dict(req.custom_payload)
+            if req.custom_payload
+            else (dict(parsed_prompt_payload) if parsed_prompt_payload else None)
+        )
+
         scenario = self._find_scenario(req.scenario_id)
-        if scenario is None and not req.prompt and not req.custom_payload:
+        if scenario is None and effective_custom_payload:
+            payload_alert_id = effective_custom_payload.get("alert_id") or effective_custom_payload.get("id")
+            if isinstance(payload_alert_id, str) and payload_alert_id.strip():
+                scenario = self._find_scenario(payload_alert_id.strip())
+        if scenario is None and not req.prompt and not effective_custom_payload:
             all_scenarios = self.list_scenarios()
             if all_scenarios:
                 scenario = all_scenarios[0]
@@ -646,33 +676,38 @@ class AgentOrchestrator:
         merged_payload: dict[str, Any] = {}
         if scenario:
             merged_payload.update(scenario.payload)
-        if req.custom_payload:
-            merged_payload.update(req.custom_payload)
+        if effective_custom_payload:
+            merged_payload.update(effective_custom_payload)
 
-        raw_pii_corpus = "\n".join(
-            part
-            for part in [
-                req.prompt or "",
-                str(merged_payload.get("raw_pii_text") or ""),
-                str(merged_payload.get("merchant_memo") or ""),
-                json.dumps(merged_payload.get("payer_contact", {}), default=str)
-                if merged_payload.get("payer_contact")
-                else "",
-                json.dumps(req.custom_payload, default=str) if req.custom_payload else "",
-            ]
-            if part
-        )
+        pii_parts: list[str] = []
+        if merged_payload.get("raw_pii_text"):
+            pii_parts.append(str(merged_payload["raw_pii_text"]))
+        if merged_payload.get("payer_contact"):
+            pii_parts.append(json.dumps(merged_payload["payer_contact"], default=str))
+        if merged_payload.get("merchant_memo"):
+            pii_parts.append(str(merged_payload["merchant_memo"]))
+        if req.prompt and parsed_prompt_payload is None:
+            pii_parts.append(req.prompt)
+        if effective_custom_payload:
+            pii_parts.append(json.dumps(effective_custom_payload, default=str))
+        elif req.prompt and parsed_prompt_payload is not None:
+            pii_parts.append(req.prompt)
+
+        raw_pii_corpus = "\n".join(part for part in pii_parts if part)
 
         # Build PII redaction report BEFORE scrubbing so diff & counts are accurate
         pii_report = self.redactor.build_redaction_report(raw_pii_corpus)
 
         # Distinguish direct user prompt injection vs untrusted merchant_memo injection
-        guardrail_prompt_text = req.prompt or (scenario.summary if scenario else "")
+        if parsed_prompt_payload is not None:
+            guardrail_prompt_text = scenario.summary if scenario else ""
+        else:
+            guardrail_prompt_text = req.prompt or (scenario.summary if scenario else "")
         injection_info = inspect_memo_prompt_injection(guardrail_prompt_text, merged_payload)
         input_checks = evaluate_input_guardrails(guardrail_prompt_text, merged_payload)
 
         clean_prompt_text, _ = self.redactor.redact_text(guardrail_prompt_text)
-        clean_custom_payload, _ = self.redactor.redact_payload(req.custom_payload or {})
+        clean_custom_payload, _ = self.redactor.redact_payload(effective_custom_payload or {})
         clean_payload_dict = (
             clean_custom_payload if isinstance(clean_custom_payload, dict) else {}
         )
@@ -794,6 +829,7 @@ class AgentOrchestrator:
                     pro_model=pro_model,
                     scenario=scenario,
                     merged_payload=merged_payload,
+                    effective_custom_payload=effective_custom_payload,
                     clean_prompt_text=clean_prompt_text,
                     clean_payload_dict=clean_payload_dict,
                     pii_report=pii_report,
@@ -811,12 +847,71 @@ class AgentOrchestrator:
             pro_model=pro_model,
             scenario=scenario,
             merged_payload=merged_payload,
+            effective_custom_payload=effective_custom_payload,
             clean_prompt_text=clean_prompt_text,
             clean_payload_dict=clean_payload_dict,
             pii_report=pii_report,
             input_checks=input_checks,
             injection_info=injection_info,
         )
+
+    def _build_case_memory_metadata(
+        self,
+        *,
+        run_id: str,
+        trace_id: str,
+        alert_id: str,
+        disposition: str,
+        risk_score: int | None,
+        mode: str,
+        fast_model: str,
+        pro_model: str,
+        raw_input_payload: dict[str, Any],
+        pii_report: Any,
+        guardrail_report: Any,
+    ) -> dict[str, Any]:
+        """Build strictly DLP-redacted past-case metadata with input JSON and output validation."""
+        redacted_input, _ = self.redactor.redact_payload(raw_input_payload)
+        policy_checks = [
+            {
+                "rule": c.rule,
+                "passed": bool(c.passed),
+                "detail": c.detail,
+            }
+            for c in getattr(guardrail_report, "policy_checks", [])
+        ]
+        grounding_check = next(
+            (c for c in policy_checks if c["rule"] == "rule_id_grounding_check"),
+            None,
+        )
+        grounding_present = (
+            bool(grounding_check["passed"]) if grounding_check is not None else True
+        )
+        return {
+            "run_id": run_id,
+            "trace_id": trace_id,
+            "alert_id": alert_id,
+            "disposition": disposition,
+            "risk_score": risk_score,
+            "mode": mode,
+            "redacted_input_json": redacted_input if isinstance(redacted_input, dict) else {},
+            "pii_redaction_summary": {
+                "redactions_count": int(getattr(pii_report, "redactions_count", 0)),
+                "categories": dict(getattr(pii_report, "categories", {})),
+                "dlp_hook_mode": str(getattr(pii_report, "dlp_hook_mode", "local_regex")),
+            },
+            "output_validation": {
+                "passed": bool(getattr(guardrail_report, "passed", True)),
+                "self_eval_score": float(getattr(guardrail_report, "self_eval_score", 1.0)),
+                "self_eval_verdict": str(getattr(guardrail_report, "self_eval_verdict", "PASS")),
+                "grounding_citations_present": grounding_present,
+                "policy_checks": policy_checks,
+            },
+            "models_used": {
+                "fast": fast_model,
+                "reasoning": pro_model,
+            },
+        }
 
     async def _run_deterministic_demo(
         self,
@@ -829,6 +924,7 @@ class AgentOrchestrator:
         pro_model: str,
         scenario: ScenarioItem | None,
         merged_payload: dict[str, Any],
+        effective_custom_payload: dict[str, Any] | None,
         clean_prompt_text: str,
         clean_payload_dict: dict[str, Any],
         pii_report: Any,
@@ -893,8 +989,8 @@ class AgentOrchestrator:
             enrich_kwargs: dict[str, Any] = {}
             if target_alert_id:
                 enrich_kwargs["alert_id"] = target_alert_id
-            if req.custom_payload:
-                enrich_kwargs["custom_alert_payload"] = req.custom_payload
+            if effective_custom_payload:
+                enrich_kwargs["custom_alert_payload"] = effective_custom_payload
             if not enrich_kwargs:
                 enrich_kwargs["custom_alert_payload"] = {
                     "alert_id": "custom-alert-01",
@@ -1233,6 +1329,11 @@ class AgentOrchestrator:
             input_checks=input_checks,
         )
 
+        memory_input_source = (
+            dict(merged_payload)
+            if merged_payload
+            else {"alert_id": alert_id, "prompt": req.prompt or clean_prompt_text}
+        )
         self._schedule_consolidation_safe(
             session_id=session_id,
             category="fraud_triage_disposition",
@@ -1240,14 +1341,19 @@ class AgentOrchestrator:
                 f"Alert {alert_id} | Disposition={disposition} | Risk={risk_score}/100 | "
                 f"Rules={rule_id_str} | MemoInjection={memo_inj_detected}"
             ),
-            metadata={
-                "run_id": run_id,
-                "trace_id": trace_id,
-                "alert_id": alert_id,
-                "disposition": disposition,
-                "risk_score": risk_score,
-                "mode": "demo",
-            },
+            metadata=self._build_case_memory_metadata(
+                run_id=run_id,
+                trace_id=trace_id,
+                alert_id=alert_id,
+                disposition=disposition,
+                risk_score=risk_score,
+                mode="demo",
+                fast_model=fast_model,
+                pro_model=pro_model,
+                raw_input_payload=memory_input_source,
+                pii_report=pii_report,
+                guardrail_report=guardrail_report,
+            ),
             importance=0.9 if risk_score >= 70 else 0.5,
         )
 
@@ -1502,11 +1608,28 @@ class AgentOrchestrator:
             input_checks=input_checks,
         )
 
+        live_input_source = (
+            dict(merged_payload)
+            if merged_payload
+            else {"alert_id": alert_id, "prompt": req.prompt or clean_prompt_text}
+        )
         self._schedule_consolidation_safe(
             session_id=session_id,
             category="fraud_triage_disposition",
             content=f"Live ADK Alert {alert_id} | Disposition={disposition} | Risk={risk_score}/100",
-            metadata={"run_id": run_id, "trace_id": trace_id, "alert_id": alert_id, "mode": "live"},
+            metadata=self._build_case_memory_metadata(
+                run_id=run_id,
+                trace_id=trace_id,
+                alert_id=alert_id,
+                disposition=disposition,
+                risk_score=risk_score,
+                mode="live",
+                fast_model=fast_model,
+                pro_model=pro_model,
+                raw_input_payload=live_input_source,
+                pii_report=pii_report,
+                guardrail_report=guardrail_report,
+            ),
             importance=0.85,
         )
 
@@ -1695,6 +1818,13 @@ class AgentOrchestrator:
         query: str | None = None,
     ) -> dict[str, Any]:
         """Return compaction summaries, FTS5 memories, and consolidation status for UI."""
+        if self.memory_store.compaction_interval is not None:
+            self.memory_store.compact_session(
+                session_id,
+                keep_recent=0,
+                trigger_threshold=self.memory_store.compaction_interval,
+                inclusive=True,
+            )
         snapshot = self.memory_store.get_memory_snapshot(session_id)
         compactions_raw = snapshot.get("compaction_summaries", [])
         if query and query.strip():
@@ -1709,10 +1839,25 @@ class AgentOrchestrator:
         stats = snapshot.get("stats", {})
         turn_count = int(stats.get("active_entries", 0)) + int(stats.get("compacted_entries", 0))
 
+        ordered_oldest_first = list(reversed(compactions_raw))
+        turn_ranges_by_id: dict[Any, str] = {}
+        turn_cursor = 1
+        for comp in ordered_oldest_first:
+            cnt = max(1, int(comp.get("compacted_count", 1)))
+            start_turn = turn_cursor
+            end_turn = turn_cursor + cnt - 1
+            turn_ranges_by_id[comp["id"]] = f"{start_turn}-{end_turn}"
+            turn_cursor = end_turn + 1
+
         compaction_summaries = [
             {
                 "id": f"cmp-{c['id']}",
-                "turn_range": f"{c.get('window_start', '')[:19]} -> {c.get('window_end', '')[:19]}",
+                "turn_range": turn_ranges_by_id.get(
+                    c["id"],
+                    f"{c.get('window_start', '')[:19]} -> {c.get('window_end', '')[:19]}",
+                ),
+                "window_range": f"{c.get('window_start', '')[:19]} -> {c.get('window_end', '')[:19]}",
+                "compacted_count": int(c.get("compacted_count", 1)),
                 "summary": c["summary_text"],
                 "token_savings": int(c.get("compacted_count", 1)) * 380,
                 "created_at": c.get("created_at"),

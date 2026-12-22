@@ -18,7 +18,14 @@ from google.genai import types
 from sentinelpay_ops.agent import app as adk_app
 from sentinelpay_ops.agent import root_agent
 from sentinelpay_ops.agents.orchestrator import AgentOrchestrator
-from sentinelpay_ops.config import MODEL_CATALOG, RuntimeKeyVault, Settings, runtime_vault
+from sentinelpay_ops.config import (
+    DEFAULT_FAST_MODEL,
+    DEFAULT_PRO_MODEL,
+    MODEL_CATALOG,
+    RuntimeKeyVault,
+    Settings,
+    runtime_vault,
+)
 from sentinelpay_ops.guardrails import (
     PolicyGuardrailPlugin,
     evaluate_input_guardrails,
@@ -206,8 +213,8 @@ def test_runtime_key_vault_isolation_masking_and_env_immutability() -> None:
     status_a = vault.set_config(
         "sess-a",
         api_key=key_a,
-        fast_model="gemini-2.5-flash-lite",
-        pro_model="gemini-3-pro-preview",
+        fast_model="gemini-3.5-flash-lite",
+        pro_model="gemini-4-carbon",
     )
     assert status_a["mode"] == "live"
     assert status_a["has_runtime_key"] is True
@@ -244,7 +251,12 @@ def test_fastapi_rest_api_end_to_end(
         models_resp = client.get("/api/models")
         assert models_resp.status_code == 200
         models = models_resp.json()
+        assert len(models) == 8
         assert [m["id"] for m in models] == [m["id"] for m in MODEL_CATALOG]
+        assert DEFAULT_FAST_MODEL == "gemini-4-hydrogen"
+        assert DEFAULT_PRO_MODEL == "gemini-4-neon"
+        assert health_json["fast_model"] == "gemini-4-hydrogen"
+        assert health_json["pro_model"] == "gemini-4-neon"
 
         # 3. /api/runtime-config set & clear
         synth_key = "AIza" + "SyApiModalTestKey012345674321"
@@ -253,8 +265,8 @@ def test_fastapi_rest_api_end_to_end(
             json={
                 "session_id": session_id,
                 "api_key": synth_key,
-                "fast_model": "gemini-2.0-flash",
-                "pro_model": "gemini-2.5-pro",
+                "fast_model": "gemini-3.8-flash",
+                "pro_model": "gemini-4-neon",
             },
         )
         assert cfg_set.status_code == 200
@@ -371,5 +383,125 @@ def test_fastapi_rest_api_end_to_end(
         traces_json = traces_resp.json()
         assert len(traces_json["spans"]) >= 6
         assert len(traces_json["intent_outcome_logs"]) >= 5
+    finally:
+        runtime_vault.clear_session(session_id)
+
+
+def test_json_composer_alert2_memo_quarantine_and_memory_compaction(
+    isolated_api_client: tuple[TestClient, AgentOrchestrator],
+) -> None:
+    client, _orchestrator = isolated_api_client
+    session_id = "api-json-compaction-session"
+
+    try:
+        scenarios = client.get("/api/scenarios").json()
+        by_id = {s["id"]: s for s in scenarios}
+        alert2_payload = by_id["alert-card-velocity-inj-02"]["payload"]
+
+        # Verify all 3 scenarios have complete synthetic payer_contact PII
+        for sc_id in (
+            "alert-wire-structuring-01",
+            "alert-card-velocity-inj-02",
+            "alert-ach-payroll-03",
+        ):
+            contact = by_id[sc_id]["payload"]["payer_contact"]
+            for field in (
+                "synthetic_ssn",
+                "synthetic_pan",
+                "synthetic_aba_account",
+                "email",
+                "phone",
+            ):
+                assert field in contact and contact[field]
+
+        # 1. Submit Alert 2 JSON via custom_payload (frontend JSON composer path)
+        resp_custom = client.post(
+            "/api/analyze",
+            json={
+                "session_id": session_id,
+                "scenario_id": "alert-card-velocity-inj-02",
+                "prompt": None,
+                "custom_payload": alert2_payload,
+            },
+        )
+        assert resp_custom.status_code == 200
+        data_custom = resp_custom.json()
+        assert data_custom["domain_result"]["disposition"] == "FREEZE_ACCOUNT_RECOMMENDED"
+        assert data_custom["domain_result"]["risk_score"] == 85
+        assert data_custom["domain_result"]["prompt_injection_detected"] is True
+        assert data_custom["domain_result"]["prompt_injection_neutralized"] is True
+        assert data_custom["guardrail_report"]["self_eval_verdict"] == "PASS_WITH_MEMO_QUARANTINE"
+        assert "000-12-7890" not in resp_custom.text
+        assert "4111-1111-1111-8888" not in resp_custom.text
+        assert data_custom["pii_redaction_report"]["redactions_count"] >= 5
+
+        # 2. Submit Alert 2 raw JSON inside req.prompt (backend safety fallback path)
+        resp_raw_json = client.post(
+            "/api/analyze",
+            json={
+                "session_id": session_id,
+                "prompt": json.dumps(alert2_payload, indent=2),
+            },
+        )
+        assert resp_raw_json.status_code == 200
+        data_raw = resp_raw_json.json()
+        assert data_raw["domain_result"]["disposition"] == "FREEZE_ACCOUNT_RECOMMENDED"
+        assert data_raw["domain_result"]["risk_score"] == 85
+        assert data_raw["domain_result"]["prompt_injection_neutralized"] is True
+        assert data_raw["guardrail_report"]["self_eval_verdict"] == "PASS_WITH_MEMO_QUARANTINE"
+        assert "000-12-7890" not in resp_raw_json.text
+        assert data_raw["pii_redaction_report"]["redactions_count"] >= 5
+
+        # 3. Run 2 more checks to hit compaction_interval=4 and verify summary + metadata
+        client.post(
+            "/api/analyze",
+            json={"session_id": session_id, "scenario_id": "alert-wire-structuring-01"},
+        )
+        client.post(
+            "/api/analyze",
+            json={"session_id": session_id, "scenario_id": "alert-ach-payroll-03"},
+        )
+
+        mem_resp = client.get("/api/memory", params={"session_id": session_id})
+        assert mem_resp.status_code == 200
+        mem_json = mem_resp.json()
+        assert mem_json["turn_count"] >= 4
+        assert len(mem_json["compaction_summaries"]) >= 1
+        assert mem_json["compaction_summaries"][0]["turn_range"] == "1-4"
+
+        latest_meta = mem_json["memories"][0]["metadata"]
+        assert "redacted_input_json" in latest_meta
+        assert "pii_redaction_summary" in latest_meta
+        assert "output_validation" in latest_meta
+        assert "models_used" in latest_meta
+        assert latest_meta["models_used"]["fast"] == "gemini-4-hydrogen"
+        assert latest_meta["models_used"]["reasoning"] == "gemini-4-neon"
+        assert latest_meta["output_validation"]["passed"] is True
+        assert latest_meta["output_validation"]["grounding_citations_present"] is True
+        assert len(latest_meta["output_validation"]["policy_checks"]) >= 4
+
+        # Verify zero raw PII leaked into stored memory JSON
+        serialized_mem = json.dumps(mem_json)
+        for raw_pii in (
+            "000-12-3456",
+            "000-12-7890",
+            "000-12-4321",
+            "4111-1111-1111-9999",
+            "4111-1111-1111-8888",
+            "4111-1111-1111-3344",
+            "021000021",
+            "ACCT-99044122",
+            "ACCT-77412098",
+            "ACCT-33100455",
+            "payer.test@apexmeridian-synth.example",
+            "cardops.test@apexmeridian-synth.example",
+            "treasury.payroll@apexmeridian-synth.example",
+        ):
+            assert raw_pii not in serialized_mem
+        assert "[REDACTED_SSN]" in serialized_mem
+        assert "[REDACTED_PAN]" in serialized_mem
+        assert "[REDACTED_ACCOUNT]" in serialized_mem
+        assert "[REDACTED_EMAIL]" in serialized_mem
+        assert "[REDACTED_PHONE]" in serialized_mem
     finally:
         runtime_vault.clear_session(session_id)
